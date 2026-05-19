@@ -967,11 +967,13 @@ function openCase(id) {
   state.unlockedTabs = [0];
   state.loginAttempts = 0;
   state.nodesFound = 0;
+  state.loginAttempts = 0;
+  state.nodesFound = 0;
   state.ethicsAnswered = false;
   state.ethicsCorrect = false;
   state.critShown = false;
   state.layer2done = false;
-  state.scores = { login:0, params:0, network:0, ethics:0 };
+  state.scores = { login:0, params:0, network:0, ethics:0, simulation:0 };
 
   var c = state.currentCase;
   var chWrap = document.getElementById('ch-wrap');
@@ -1085,7 +1087,7 @@ function renderLogin(wrap) {
     '<div class="ll-logo"><div class="ll-title">'+L.systemName.split('—')[0]+'</div><div class="ll-sub">'+L.systemName+'</div></div>'+
     '<div class="frow"><label class="flbl">KULLANICI ADI</label><input class="finp" id="l1u" type="text" placeholder="kullanici_adi" autocomplete="off"><div class="fhint">// Son yetkili erişim: '+L.lastAccess+'</div></div>'+
     '<div class="frow"><label class="flbl">ŞİFRE</label><input class="finp" id="l1p" type="text" placeholder="şifre" autocomplete="off"></div>'+
-    '<button class="btn btn-p" style="width:100%;padding:.7rem;margin-top:.25rem" onclick="tryLogin()">SİSTEME GİR →</button>'+
+    '<button class="btn btn-p" id="login-btn" style="width:100%;padding:.7rem;margin-top:.25rem" onclick="tryLogin()">SİSTEME GİR →</button>'+
     '<div class="lerr" id="l1err">⚠ Hatalı kimlik bilgisi. Yukarıdaki tablodan seç.</div>'+
     '<div class="vuln-reveal" id="l1vuln"><div class="vr-lbl">✓ GİRİŞ BAŞARILI — GÜVENLİK AÇIĞI TESPİT EDİLDİ</div><div class="vr-txt">'+L.vuln+'</div></div>'+
     '<div id="login-cont" style="display:none;margin-top:1rem;text-align:center">'+
@@ -1118,7 +1120,7 @@ function tryLogin() {
     if(er) er.style.display = 'none';
     state.scores.login = Math.max(60, 100 - state.loginAttempts * 10);
     // Disable the login button, show a manual continue button
-    var loginBtn = document.querySelector('.login-box .btn.btn-p');
+    var loginBtn = document.getElementById('login-btn');
     if(loginBtn) { loginBtn.textContent = '✓ Sisteme Girildi'; loginBtn.disabled = true; }
     var cont = document.getElementById('login-cont');
     if(cont) cont.style.display = 'block';
@@ -1284,15 +1286,20 @@ function answerEthics(idx) {
   var fb = document.getElementById('eth-fb');
   if(ch.correct) {
     el.classList.add('sel');
-    state.ethicsAnswered=true; state.ethicsCorrect=true; state.scores.ethics=100;
-    fb.className='eth-feedback on';
-    fb.innerHTML='<div class="eth-fb-lbl">✓ DOĞRU</div>'+ch.feedback;
-    document.getElementById('eth-next').style.display='inline-block';
+    state.ethicsAnswered = true;
+    state.ethicsCorrect = true;
+    state.scores.ethics = 100;
+    fb.className = 'eth-feedback on';
+    fb.innerHTML = '<div class="eth-fb-lbl">✓ DOĞRU</div>' + ch.feedback;
+    document.getElementById('eth-next').style.display = 'inline-block';
   } else {
     el.classList.add('wrong');
-    state.scores.ethics=Math.max(0,(state.scores.ethics||60)-20);
-    fb.className='eth-feedback on'; fb.style.background='rgba(255,58,48,.06)'; fb.style.borderColor='rgba(255,58,48,.2)';
-    fb.innerHTML='<div class="eth-fb-lbl" style="color:var(--danger)">✗ YANLIŞ</div>'+ch.feedback;
+    if(!state.scores.ethics) state.scores.ethics = 80;
+    state.scores.ethics = Math.max(20, state.scores.ethics - 20);
+    fb.className = 'eth-feedback on';
+    fb.style.background = 'rgba(255,58,48,.06)';
+    fb.style.borderColor = 'rgba(255,58,48,.2)';
+    fb.innerHTML = '<div class="eth-fb-lbl" style="color:var(--danger)">✗ YANLIŞ</div>' + ch.feedback;
     setTimeout(function(){ el.classList.remove('wrong'); }, 700);
   }
 }
@@ -1488,7 +1495,7 @@ function renderSimulation(wrap) {
   var s = c.simulation;
   if(!s) { wrap.innerHTML = '<div class="panel"><p style="color:var(--text3);padding:2rem;text-align:center">Bu vaka için simülasyon hazırlanmadı.</p></div>'; return; }
 
-  // Stop any previous sim
+  // Stop any previous sim and fully reset
   if(simState.interval) { clearInterval(simState.interval); simState.interval = null; }
   simState.running = false; simState.tick = 0; simState.eventsShown = 0;
 
@@ -1582,8 +1589,8 @@ function toggleSim() {
     var totalTicks = 60;
     s.phases.forEach(function(ph, i){
       var phTick = Math.ceil((i+1) * totalTicks / s.phases.length);
-      if(elapsed === phTick && simState.eventsShown <= i) {
-        simState.eventsShown = i+1;
+      if(elapsed >= phTick && simState.eventsShown === i) {
+        simState.eventsShown = i + 1;
         var feed = document.getElementById('sim-feed');
         if(feed) {
           // clear placeholder on first event
@@ -1600,16 +1607,14 @@ function toggleSim() {
       }
     });
 
-    // Done when all events fired and counters full
-    var allDone = s.counters.every(function(ct){ return Math.floor(ct.speed*elapsed*2.5) >= ct.end; });
-    var allEvents = simState.eventsShown >= s.phases.length;
-    if(elapsed > totalTicks && allEvents) {
-      // ensure counters show final values
+    // Done: all events fired AND enough time passed
+    if(elapsed >= totalTicks && simState.eventsShown >= s.phases.length) {
+      // ensure counters show exact final values
       s.counters.forEach(function(ct){
         var el = document.getElementById('sc-'+ct.id);
         if(el) el.textContent = ct.end >= 10000 ? (ct.end/1000).toFixed(0)+'K' : ct.end.toLocaleString('tr');
         var wrap = document.getElementById('sc-wrap-'+ct.id);
-        if(wrap) wrap.classList.add('pls-danger');
+        if(wrap) { wrap.classList.remove('pls-warn'); wrap.classList.add('pls-danger'); }
       });
       clearInterval(simState.interval); simState.interval = null;
       simState.running = false;
@@ -1625,7 +1630,12 @@ function toggleSim() {
 // ── REPORT MODULE ──
 function renderReport(wrap) {
   var c = state.currentCase;
-  var totalScore = Math.round(Object.values(state.scores).reduce(function(a,b){return a+b;},0)/Object.keys(state.scores).length);
+  // Only average scores for modules this case actually has
+  var moduleKeys = c.modules.filter(function(m){ return m !== 'report'; });
+  var relevantScores = moduleKeys.map(function(m){ return state.scores[m] || 0; });
+  var totalScore = relevantScores.length > 0
+    ? Math.round(relevantScores.reduce(function(a,b){return a+b;},0) / relevantScores.length)
+    : 0;
   var vulnsHtml = c.vulns.map(function(v){
     return '<div class="vi"><div class="vsev '+v.sc+'">'+v.sev+'</div><div>'+
       '<div class="vi-nm">'+v.nm+'</div>'+
@@ -1633,11 +1643,12 @@ function renderReport(wrap) {
       '<div class="vi-who">'+v.who+'</div>'+
       '</div></div>';
   }).join('');
-  var scoresHtml = Object.entries(state.scores).filter(function(e){return e[1]>0;}).map(function(e){
+  var scoresHtml = moduleKeys.filter(function(m){ return state.scores[m] > 0; }).map(function(m){
+    var val = state.scores[m];
     return '<div class="sc-bar-row">'+
-      '<div class="sc-bar-lbl">'+(TAB_LABELS[e[0]]||e[0])+'</div>'+
-      '<div class="sc-bar-track"><div class="sc-bar-fill" style="width:'+e[1]+'%"></div></div>'+
-      '<div class="sc-bar-val">'+e[1]+'</div>'+
+      '<div class="sc-bar-lbl">'+(TAB_LABELS[m]||m)+'</div>'+
+      '<div class="sc-bar-track"><div class="sc-bar-fill" style="width:'+val+'%"></div></div>'+
+      '<div class="sc-bar-val">'+val+'</div>'+
       '</div>';
   }).join('');
   wrap.innerHTML =
