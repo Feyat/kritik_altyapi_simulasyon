@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCADA Etik Güvenlik Platformu</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050d14;--bg2:#0a1929;--bg3:#0d2137;--panel:#071825;
+  --border:#1a4060;--border2:#0e3050;
+  --accent:#00c8ff;--accent2:#0088bb;
+  --danger:#ff3b30;--warn:#ffaa00;--safe:#00e676;--purple:#a855f7;
+  --text:#c8e8f8;--text2:#6a9ab8;--text3:#3a6a88;
+  --mono:'Share Tech Mono',monospace;--head:'Rajdhani',sans-serif;--body:'Exo 2',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,200,255,.01) 2px,rgba(0,200,255,.01) 4px);pointer-events:none;z-index:9999}
+
+/* HDR */
+.hdr{border-bottom:1px solid var(--border);background:var(--bg2);padding:.6rem 1.5rem;position:sticky;top:0;z-index:100}
+.hdr-in{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--head);font-size:13px;font-weight:700;color:var(--accent);letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+.logo span{color:var(--text2);font-weight:400}
+.hdr-right{display:flex;align-items:center;gap:1rem}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--safe);box-shadow:0 0 8px var(--safe);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.slbl{font-family:var(--mono);font-size:11px;color:var(--text2)}
+.back-btn{font-family:var(--mono);font-size:11px;color:var(--accent2);cursor:pointer;border:1px solid var(--border2);padding:3px 10px;border-radius:3px;display:none}
+.back-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+/* WRAP */
+.wrap{max-width:900px;margin:0 auto;padding:1.5rem 1rem}
+.scr{display:none}.scr.on{display:block}
+
+/* ── DASHBOARD ── */
+.dash-hero{text-align:center;padding:2.5rem 1rem 2rem;margin-bottom:2rem;border:1px solid var(--border);border-radius:6px;background:linear-gradient(135deg,var(--bg2),var(--bg3));position:relative;overflow:hidden}
+.dash-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,200,255,.07),transparent 65%);pointer-events:none}
+.dash-tag{font-family:var(--mono);font-size:11px;color:var(--accent2);letter-spacing:2px;margin-bottom:.75rem}
+.dash-title{font-family:var(--head);font-size:34px;font-weight:700;color:#fff;margin-bottom:.5rem}
+.dash-title span{color:var(--accent)}
+.dash-sub{font-size:13px;color:var(--text2);line-height:1.6;max-width:560px;margin:0 auto}
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin:1.5rem 0 0}
+.dstat{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:.85rem;text-align:center}
+.dstat .dn{font-family:var(--mono);font-size:22px;color:var(--accent);line-height:1}
+.dstat .dl{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem;align-items:center}
+.filter-lbl{font-family:var(--mono);font-size:11px;color:var(--text3);margin-right:.25rem}
+.ftag{font-family:var(--mono);font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid var(--border2);color:var(--text2);cursor:pointer;transition:all .2s;background:var(--bg)}
+.ftag:hover,.ftag.on{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.06)}
+
+/* CASE GRID */
+.case-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.case-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;overflow:hidden;cursor:pointer;transition:all .25s;position:relative}
+.case-card:hover{border-color:var(--accent2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.case-card.locked{opacity:.5;cursor:not-allowed;pointer-events:none}
+.cc-img{height:90px;display:flex;align-items:center;justify-content:center;font-size:36px;position:relative;overflow:hidden}
+.cc-img::before{content:'';position:absolute;inset:0;opacity:.2}
+.cc-body{padding:.9rem 1rem}
+.cc-tags{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.5rem}
+.cc-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:2px}
+.tag-crit{background:rgba(255,58,48,.15);color:var(--danger);border:1px solid rgba(255,58,48,.25)}
+.tag-high{background:rgba(255,170,0,.1);color:var(--warn);border:1px solid rgba(255,170,0,.25)}
+.tag-med{background:rgba(0,200,255,.08);color:var(--accent);border:1px solid rgba(0,200,255,.2)}
+.tag-sector{background:rgba(168,85,247,.1);color:var(--purple);border:1px solid rgba(168,85,247,.25)}
+.tag-lock{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+.cc-title{font-family:var(--head);font-size:15px;font-weight:700;color:#fff;margin-bottom:3px;line-height:1.3}
+.cc-loc{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:.5rem}
+.cc-desc{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:.75rem}
+.cc-footer{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;border-top:1px solid var(--border2)}
+.cc-diff{font-family:var(--mono);font-size:10px}
+.diff-easy{color:var(--safe)}.diff-mid{color:var(--warn)}.diff-hard{color:var(--danger)}
+.cc-arrow{font-size:14px;color:var(--accent2)}
+.lock-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,13,20,.7);font-size:24px}
+
+/* ── CASE VIEW ── */
+.case-header{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:1.25rem;margin-bottom:1rem;position:relative;overflow:hidden}
+.case-header::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.case-header.c-danger::before{background:var(--danger)}
+.case-header.c-warn::before{background:var(--warn)}
+.case-header.c-med::before{background:var(--accent)}
+.ch-top{display:flex;gap:1rem;align-items:flex-start;margin-left:.5rem}
+.ch-icon{font-size:32px}
+.ch-info{flex:1}
+.ch-title{font-family:var(--head);font-size:20px;font-weight:700;color:#fff;margin-bottom:3px}
+.ch-meta{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:.5rem}
+.ch-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.ch-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:1rem;margin-left:.5rem}
+.chst{background:var(--bg);border:1px solid var(--border2);border-radius:3px;padding:.5rem .75rem;text-align:center}
+.chst .cv{font-family:var(--mono);font-size:14px;color:var(--accent)}
+.chst .cl{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px;text-transform:uppercase}
+
+/* STEP TABS */
+.step-tabs{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.stab{font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:.5rem 1rem;border-radius:3px;border:1px solid var(--border2);color:var(--text3);cursor:not-allowed;transition:all .2s}
+.stab.unlocked{cursor:pointer;color:var(--text2);border-color:var(--border)}
+.stab.unlocked:hover{border-color:var(--accent2);color:var(--text)}
+.stab.active{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.06)}
+.stab.done{border-color:var(--safe);color:var(--safe)}
+
+/* MODULES */
+.mod{display:none}.mod.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.25rem;margin-bottom:1rem}
+.ph{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--border2)}
+.pi{font-size:16px}.pt{font-family:var(--head);font-size:14px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase}
+.pbadge{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:2px;margin-left:auto;background:rgba(255,170,0,.1);color:var(--warn);border:1px solid rgba(255,170,0,.3)}
+.pbadge.crit{background:rgba(255,30,30,.1);color:#ff5555;border-color:rgba(255,30,30,.3)}
+.ibox{background:rgba(0,200,255,.05);border:1px solid rgba(0,200,255,.15);border-radius:3px;padding:.75rem 1rem;margin-bottom:.85rem;font-size:12px;color:var(--text2);line-height:1.6}
+.ibox-lbl{font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:4px;letter-spacing:1px}
+
+/* BUTTONS */
+.btn{display:inline-block;padding:.6rem 1.25rem;font-size:13px;border-radius:3px;border:.5px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;font-family:var(--head);font-weight:600;letter-spacing:1px;transition:all .2s;text-align:center}
+.btn:hover{background:var(--bg2);border-color:var(--accent2)}
+.btn-p{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn-p:hover{background:#fff;border-color:#fff}
+.btn:disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+.btn-row{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem}
+
+/* LOGIN */
+.login-box{max-width:380px;margin:0 auto}
+.ll-logo{text-align:center;margin-bottom:1.25rem}
+.ll-title{font-family:var(--head);font-size:17px;font-weight:700;color:var(--accent);letter-spacing:2px}
+.ll-sub{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px}
+.frow{margin-bottom:.85rem}
+.flbl{font-family:var(--mono);font-size:11px;color:var(--text2);margin-bottom:5px;display:block}
+.finp{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:.55rem .75rem;border-radius:3px;outline:none;transition:border-color .2s}
+.finp:focus{border-color:var(--accent)}
+.fhint{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px}
+.lerr{background:rgba(255,58,48,.1);border:1px solid rgba(255,58,48,.3);color:var(--danger);font-family:var(--mono);font-size:11px;padding:.5rem .75rem;border-radius:3px;margin-top:.75rem;display:none}
+.vuln-reveal{background:rgba(255,170,0,.08);border:1px solid rgba(255,170,0,.35);border-radius:4px;padding:.85rem 1rem;margin-top:1rem;display:none;animation:sfin .4s ease}
+.vr-lbl{font-family:var(--mono);font-size:11px;color:var(--warn);margin-bottom:.5rem;letter-spacing:.5px}
+.vr-txt{font-size:12px;color:var(--text);line-height:1.65}
+.att-wrap{margin-top:1rem}
+.att-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:5px}
+.att-dots{display:flex;gap:5px}
+.adot{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.adot.used{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+/* CRED BOX */
+.cred-box{background:rgba(255,170,0,.06);border:1px solid rgba(255,170,0,.25);border-radius:4px;padding:.85rem 1rem;margin-bottom:1rem}
+.cred-box-lbl{font-family:var(--mono);font-size:10px;color:var(--warn);letter-spacing:1px;margin-bottom:.6rem;display:flex;align-items:center;gap:.4rem}
+.cred-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.cred-table th{text-align:left;color:var(--text3);font-size:10px;padding:2px 8px;border-bottom:1px solid var(--border2);letter-spacing:1px}
+.cred-table td{padding:5px 8px;color:var(--text);border-bottom:1px solid var(--border2)}
+.cred-table td.cred-val{color:var(--warn);cursor:pointer}
+.cred-table td.cred-val:hover{color:var(--accent)}
+.cred-table tr:last-child td{border-bottom:none}
+.cred-hint{font-size:11px;color:var(--text3);margin-top:.5rem;font-style:italic}
+/* ATTACK DETAIL */
+.atk-box{background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.2);border-radius:4px;padding:.85rem 1rem;margin-top:.75rem;display:none}
+.atk-box.on{display:block}
+.atk-lbl{font-family:var(--mono);font-size:10px;color:var(--purple);margin-bottom:.6rem;letter-spacing:1px}
+.atk-step{display:flex;gap:.75rem;margin-bottom:.5rem;align-items:flex-start;font-size:12px;color:var(--text2);line-height:1.5}
+.atk-num{font-family:var(--mono);font-size:11px;color:var(--purple);background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.2);width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.atk-cve{font-family:var(--mono);font-size:10px;color:var(--accent2);background:rgba(0,200,255,.06);border:1px solid rgba(0,200,255,.15);padding:2px 7px;border-radius:2px;display:inline-block;margin-top:4px}
+/* NODE EXPANDED */
+.nd-detail-ext{margin-top:.75rem}
+.nd-section{margin-bottom:.6rem}
+.nd-section-lbl{font-family:var(--mono);font-size:10px;letter-spacing:1px;margin-bottom:3px}
+.nd-section-lbl.s-why{color:var(--danger)}
+.nd-section-lbl.s-how{color:var(--purple)}
+.nd-section-lbl.s-fix{color:var(--safe)}
+.nd-section-body{font-size:12px;color:var(--text2);line-height:1.55}
+.toggle-atk{font-family:var(--mono);font-size:10px;color:var(--purple);cursor:pointer;border:1px solid rgba(168,85,247,.2);padding:3px 10px;border-radius:2px;display:inline-block;margin-top:.4rem}
+.toggle-atk:hover{background:rgba(168,85,247,.08)}
+
+/* ── SIMULATION MODULE ── */
+.sim-wrap{display:flex;flex-direction:column;gap:1rem}
+.sim-header{background:linear-gradient(135deg,#0d0000,#1a0000);border:1px solid rgba(255,58,48,.3);border-radius:6px;padding:1.25rem;position:relative;overflow:hidden}
+.sim-header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,58,48,.08),transparent 65%);pointer-events:none}
+.sim-header-top{display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem}
+.sim-sdot{width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 12px var(--danger);animation:pulse 1s infinite;flex-shrink:0}
+.sim-title{font-family:var(--head);font-size:15px;font-weight:700;color:#fff;flex:1}
+.sim-subtitle{font-family:var(--mono);font-size:10px;color:rgba(255,120,100,.7);letter-spacing:1px;margin-bottom:.75rem}
+.sim-timer-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.sim-tlbl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:1px}
+.sim-timer{font-family:var(--mono);font-size:22px;color:var(--danger);letter-spacing:2px;font-weight:700;margin-bottom:2px}
+.sim-start-btn{font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:1px;padding:.4rem 1.1rem;border-radius:3px;border:1px solid var(--danger);background:rgba(255,58,48,.1);color:var(--danger);cursor:pointer;transition:all .2s}
+.sim-start-btn:hover{background:var(--danger);color:#fff}
+.sim-start-btn.running{border-color:var(--warn);color:var(--warn);background:rgba(255,170,0,.08)}
+.sim-counters{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}
+.sim-counter{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:.8rem .6rem;text-align:center;transition:border-color .4s,box-shadow .4s}
+.sim-counter.pls-warn{border-color:var(--warn);box-shadow:0 0 8px rgba(255,170,0,.15)}
+.sim-counter.pls-danger{border-color:var(--danger);box-shadow:0 0 10px rgba(255,58,48,.2)}
+.sc-val{font-family:var(--mono);font-size:18px;font-weight:700;line-height:1;margin-bottom:3px;transition:color .3s}
+.sc-val.c-danger{color:var(--danger)}
+.sc-val.c-warn{color:var(--warn)}
+.sc-val.c-critical{color:#ff1a1a;text-shadow:0 0 8px rgba(255,0,0,.4)}
+.sc-val.c-accent{color:var(--accent)}
+.sc-unit{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:1px}
+.sc-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.5px}
+.sim-body{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.sim-map-wrap{background:var(--bg);border:1px solid var(--border2);border-radius:4px;overflow:hidden}
+.sim-map-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);padding:.5rem .75rem;border-bottom:1px solid var(--border2);letter-spacing:1px}
+.sim-map-svg{width:100%;height:195px;display:block}
+.sim-feed-wrap{background:var(--bg);border:1px solid var(--border2);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.sim-feed-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);padding:.5rem .75rem;border-bottom:1px solid var(--border2);letter-spacing:1px;display:flex;justify-content:space-between;flex-shrink:0}
+.sim-feed-cnt{color:var(--accent)}
+.sim-feed{flex:1;height:195px;overflow-y:auto;padding:.4rem .5rem}
+.sim-feed::-webkit-scrollbar{width:3px}
+.sim-feed::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.sf-entry{display:flex;gap:.5rem;align-items:flex-start;padding:.3rem 0;border-bottom:1px solid var(--border2);animation:sfin .35s ease}
+@keyframes sfin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.sf-time{font-family:var(--mono);font-size:9px;color:var(--text3);flex-shrink:0;margin-top:2px;min-width:30px}
+.sf-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.sf-dot.s-warn{background:var(--warn)}
+.sf-dot.s-danger{background:var(--danger)}
+.sf-dot.s-critical{background:#ff1a1a;box-shadow:0 0 5px #ff1a1a;animation:pulse .7s infinite}
+.sf-text{font-size:11px;line-height:1.45}
+.sf-text.s-warn{color:var(--warn)}
+.sf-text.s-danger{color:rgba(255,120,100,.9)}
+.sf-text.s-critical{color:#ff5555;font-weight:600}
+.sim-story{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1rem}
+.sim-story-lbl{font-family:var(--mono);font-size:10px;color:var(--accent2);letter-spacing:1px;margin-bottom:.6rem}
+.sim-story-txt{font-size:12px;color:var(--text2);line-height:1.75;font-style:italic}
+.sim-facts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.75rem}
+.sim-fact{background:var(--bg);border:1px solid var(--border2);border-radius:3px;padding:.6rem .75rem}
+.sim-fact-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:3px;letter-spacing:1px}
+.sim-fact-val{font-size:11px;color:var(--text);line-height:1.4}
+.sim-prevented{background:rgba(255,170,0,.05);border:1px solid rgba(255,170,0,.2);border-radius:4px;padding:.75rem 1rem;display:flex;gap:.75rem;align-items:flex-start}
+.sim-prev-ic{font-size:18px;flex-shrink:0;margin-top:1px}
+.sim-prev-lbl{font-family:var(--mono);font-size:10px;color:var(--warn);margin-bottom:3px;letter-spacing:1px}
+.sim-prev-txt{font-size:11px;color:var(--text2);line-height:1.5}
+.map-ripple{animation:mapRipple 2s infinite;transform-origin:center}
+@keyframes mapRipple{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
+
+/* PARAMS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem}
+.pcard{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:1rem}
+.pname{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.pval{font-family:var(--mono);font-size:24px;color:var(--safe);margin-bottom:8px;transition:color .3s}
+.pval .pu{font-size:11px}
+.pval.warn{color:var(--warn)}.pval.danger{color:var(--danger);animation:blink .5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.pslider{width:100%;accent-color:var(--accent);margin:.5rem 0;cursor:pointer}
+.prange{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--text3)}
+.plim{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px}
+.plim.ex{color:var(--danger)}
+.alarm-log{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:.75rem;height:120px;overflow-y:auto;font-family:var(--mono);font-size:11px}
+.aline{padding:2px 0;border-bottom:1px solid var(--border2);color:var(--text3)}
+.aline.al{color:var(--warn)}.aline.cr{color:var(--danger);font-weight:700}
+.aline .ts{color:var(--text3);margin-right:8px}
+
+/* NETWORK */
+.nn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:.85rem}
+.nn{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:.85rem .75rem;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.nn:hover{border-color:var(--accent2)}
+.nn.vuln{border-color:var(--danger);background:rgba(255,58,48,.05)}
+.nn.safe{border-color:var(--safe);background:rgba(0,230,118,.04)}
+.nn-ic{font-size:22px;margin-bottom:5px}
+.nn-nm{font-family:var(--head);font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px}
+.nn-st{font-family:var(--mono);font-size:10px;color:var(--text3);line-height:1.4}
+.nn-badge{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;font-family:var(--mono);font-size:10px;display:none;align-items:center;justify-content:center;color:#fff}
+.nn.vuln .nn-badge{display:flex;background:var(--danger)}
+.nn.safe .nn-badge{display:flex;background:var(--safe);color:var(--bg)}
+.nd-detail{background:rgba(255,58,48,.05);border:1px solid rgba(255,58,48,.2);border-radius:3px;padding:.75rem 1rem;margin-bottom:.75rem;font-size:12px;color:var(--text2);line-height:1.6;display:none}
+.nd-detail.on{display:block}
+.nd-lbl{font-family:var(--mono);font-size:10px;color:var(--danger);margin-bottom:4px}
+.found-ct{font-family:var(--mono);font-size:11px;color:var(--text2);padding:.45rem .75rem;background:var(--bg);border:1px solid var(--border2);border-radius:3px;display:inline-flex;align-items:center;gap:.5rem;margin-bottom:.85rem}
+.found-ct span{color:var(--accent);font-size:14px}
+
+/* ETHICS MODULE */
+.eth-choices{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem}
+.eth-choice{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:1rem;cursor:pointer;transition:all .2s}
+.eth-choice:hover{border-color:var(--accent2)}
+.eth-choice.sel{border-color:var(--accent);background:rgba(0,200,255,.05)}
+.eth-choice.wrong{border-color:var(--danger);background:rgba(255,58,48,.05);animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.ec-icon{font-size:20px;margin-bottom:6px}
+.ec-lbl{font-family:var(--head);font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+.ec-txt{font-size:11px;color:var(--text2);line-height:1.4}
+.eth-feedback{background:rgba(0,230,118,.06);border:1px solid rgba(0,230,118,.2);border-radius:3px;padding:.85rem 1rem;font-size:12px;color:var(--text2);line-height:1.6;display:none;margin-bottom:.75rem}
+.eth-feedback.on{display:block}
+.eth-fb-lbl{font-family:var(--mono);font-size:10px;color:var(--safe);margin-bottom:4px}
+.eth-score{display:flex;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap}
+.es-item{background:var(--bg);border:1px solid var(--border2);border-radius:3px;padding:.5rem .75rem;font-family:var(--mono);font-size:11px;color:var(--text2)}
+.es-item span{color:var(--accent)}
+
+/* REPORT */
+.rep-hdr{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:1rem 1.25rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center}
+.rh-t{font-family:var(--head);font-size:16px;font-weight:700;color:#fff}
+.rh-s{font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:3px}
+.rs-num{font-family:var(--mono);font-size:34px;color:var(--danger);line-height:1;text-align:right}
+.rs-lbl{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;text-align:right}
+.vuln-list{display:flex;flex-direction:column;gap:.6rem;margin-bottom:1rem}
+.vi{display:flex;gap:1rem;align-items:flex-start;background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:.85rem 1rem;opacity:0;transform:translateX(-12px);transition:all .35s}
+.vi.vis{opacity:1;transform:none}
+.vsev{font-family:var(--mono);font-size:10px;font-weight:700;padding:3px 8px;border-radius:2px;white-space:nowrap;flex-shrink:0}
+.sc{background:rgba(255,58,48,.15);color:var(--danger);border:1px solid rgba(255,58,48,.3)}
+.sh{background:rgba(255,170,0,.1);color:var(--warn);border:1px solid rgba(255,170,0,.3)}
+.sm{background:rgba(0,200,255,.08);color:var(--accent);border:1px solid rgba(0,200,255,.2)}
+.vi-nm{font-family:var(--head);font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.vi-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.vi-who{font-family:var(--mono);font-size:10px;color:var(--warn);margin-top:5px}
+.eth-summary{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border);border-radius:4px;padding:1rem 1.25rem;margin-bottom:.75rem}
+.es-title{font-family:var(--head);font-size:13px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:.65rem}
+.es-row{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.4rem}
+.es-ic{font-size:13px;flex-shrink:0;margin-top:1px}
+.es-tx{font-size:12px;color:var(--text2);line-height:1.5}
+.es-tx strong{color:var(--text)}
+.verdict{background:rgba(255,58,48,.06);border:1px solid rgba(255,58,48,.25);border-radius:4px;padding:1.25rem;text-align:center;margin-bottom:1.5rem}
+.vd-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:.5rem;letter-spacing:1px;text-transform:uppercase}
+.vd-txt{font-family:var(--head);font-size:14px;font-weight:600;color:var(--text);line-height:1.6}
+.vd-txt em{color:var(--danger);font-style:normal}
+.score-card{background:var(--bg);border:1px solid var(--border2);border-radius:4px;padding:1rem;margin-bottom:1rem}
+.sc-title{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:.75rem}
+.sc-bars{display:flex;flex-direction:column;gap:.5rem}
+.sc-bar-row{display:flex;align-items:center;gap:.75rem}
+.sc-bar-lbl{font-family:var(--mono);font-size:10px;color:var(--text2);width:120px;flex-shrink:0}
+.sc-bar-track{flex:1;height:6px;background:var(--border2);border-radius:3px;overflow:hidden}
+.sc-bar-fill{height:100%;border-radius:3px;background:var(--accent);transition:width 1s ease;width:0}
+.sc-bar-val{font-family:var(--mono);font-size:10px;color:var(--accent);width:30px;text-align:right}
+
+/* CRITICAL */
+.crit-ov{display:none;position:fixed;inset:0;background:rgba(3,0,0,.94);z-index:500;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}
+.crit-ov.show{display:flex}
+.crit-ic{font-size:52px;animation:blink .4s infinite;margin-bottom:1rem}
+.crit-h{font-family:var(--head);font-size:30px;font-weight:700;color:var(--danger);letter-spacing:3px;text-transform:uppercase;margin-bottom:.5rem}
+.crit-s{font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.7;max-width:500px}
+.crit-stat{font-family:var(--mono);font-size:11px;color:var(--text3);margin-bottom:1.5rem}
+.crit-stat span{color:var(--danger)}
+.crit-btns{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+.btn-danger{background:transparent;border:1px solid var(--danger);color:var(--danger);font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:.6rem 1.5rem;border-radius:3px;cursor:pointer;transition:all .2s}
+.btn-danger:hover{background:var(--danger);color:#fff}
+
+@media(max-width:640px){
+  .case-grid{grid-template-columns:1fr 1fr}
+  .pgrid,.nn-grid{grid-template-columns:1fr 1fr}
+  .dash-stats{grid-template-columns:1fr 1fr}
+  .eth-choices{grid-template-columns:1fr}
+  .ch-stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:400px){.case-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-in">
+    <div class="logo" onclick="goHome()">SCADA <span>// Etik Güvenlik Platformu</span></div>
+    <div class="hdr-right">
+      <div class="back-btn" id="back-btn" onclick="goHome()">← Vakalar</div>
+      <div class="sdot"></div>
+      <div class="slbl" id="hdr-lbl">PLATFORM AKTİF</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ════ DASHBOARD ════ -->
+<div class="scr on" id="s-dash">
+  <div class="dash-hero">
+    <div class="dash-tag">// EĞİTİM SİMÜLASYONU — GERÇEK SİSTEMLER DEĞİLDİR</div>
+    <div class="dash-title">Kritik Altyapı <span>Etik Denetim</span> Platformu</div>
+    <div class="dash-sub">Gerçek dünyadan alınmış vakalar üzerinden siber güvenlik açıklarını keşfet, etik ikilemlerle yüzleş, sorumluluk zincirini analiz et.</div>
+    <div class="dash-stats">
+      <div class="dstat"><div class="dn">6</div><div class="dl">Vaka</div></div>
+      <div class="dstat"><div class="dn">3</div><div class="dl">Sektör</div></div>
+      <div class="dstat"><div class="dn">4</div><div class="dl">Modül/Vaka</div></div>
+      <div class="dstat"><div class="dn">∞</div><div class="dl">Tekrar</div></div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <span class="filter-lbl">Filtre:</span>
+    <span class="ftag on" onclick="filterCases('all',this)">Tümü</span>
+    <span class="ftag" onclick="filterCases('enerji',this)">⚡ Enerji</span>
+    <span class="ftag" onclick="filterCases('su',this)">💧 Su</span>
+    <span class="ftag" onclick="filterCases('saglik',this)">🏥 Sağlık</span>
+    <span class="ftag" onclick="filterCases('kolay',this)">🟢 Kolay</span>
+    <span class="ftag" onclick="filterCases('orta',this)">🟡 Orta</span>
+    <span class="ftag" onclick="filterCases('zor',this)">🔴 Zor</span>
+  </div>
+
+  <div class="case-grid" id="case-grid"></div>
+</div>
+
+<!-- ════ CASE VIEW ════ -->
+<div class="scr" id="s-case">
+  <div class="case-header" id="ch-wrap">
+    <div class="ch-top">
+      <div class="ch-icon" id="ch-icon"></div>
+      <div class="ch-info">
+        <div class="ch-title" id="ch-title"></div>
+        <div class="ch-meta" id="ch-meta"></div>
+        <div class="ch-desc" id="ch-desc"></div>
+      </div>
+    </div>
+    <div class="ch-stats" id="ch-stats"></div>
+  </div>
+  <div class="step-tabs" id="step-tabs"></div>
+  <div id="modules-wrap"></div>
+</div>
+
+</div><!-- /wrap -->
+
+<!-- CRITICAL OVERLAY -->
+<div class="crit-ov" id="crit-ov">
+  <div class="crit-ic" id="crit-ic">☣️</div>
+  <div class="crit-h" id="crit-h">KRİTİK ALARM</div>
+  <div class="crit-s" id="crit-s"></div>
+  <div class="crit-stat" id="crit-stat"></div>
+  <div class="crit-btns">
+    <button class="btn-danger" onclick="resetCritical()">Parametreleri Sıfırla</button>
+    <button class="btn btn-p" onclick="closeCritical()">Devam Et →</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// VAKA VERİTABANI
+// ══════════════════════════════════════════════════
+var CASES = [
+  {
+    id:'oldsmar',
+    icon:'💧',
+    title:'Oldsmar Su Arıtma Tesisi',
+    location:'Florida, ABD — Şubat 2021',
+    sector:'su',
+    difficulty:'kolay',
+    diffLabel:'Başlangıç',
+    diffClass:'diff-easy',
+    color:'c-danger',
+    tags:['KRİTİK','su','Kolay'],
+    tagClasses:['tag-crit','tag-sector','tag-med'],
+    desc:'Yetkisiz erişimle sodyum hidroksit seviyesi 111 katına çıkarıldı. 15.000 kişi risk altına girdi.',
+    bg:'rgba(0,100,200,.15)',
+    stats:[
+      {v:'15.000',l:'Etkilenen'},
+      {v:'111x',l:'Kimyasal Artış'},
+      {v:'5 dk',l:'Tespit Süresi'},
+      {v:'2021',l:'Yıl'}
+    ],
+    modules: ['login','params','network','ethics','simulation','report'],
+    simulation:{
+      title:'Oldsmar Su Krizi — Gerçek Zamanlı Etki',
+      mapType:'city',
+      mapLabel:'Oldsmar, Florida — 15.000 Kişilik Şehir',
+      mapSvg:'oldsmar',
+      timerLabel:'Kimyasal Sisteme Karışmaya Başladı',
+      phases:[
+        {t:0, event:'⚠ Sistem erişimi sağlandı. NaOH 111 kat artırıldı.', severity:'warn'},
+        {t:8, event:'🚰 Zehirli su dağıtım ağına girmeye başladı.', severity:'danger'},
+        {t:22, event:'📞 İlk şikayetler: yakıcı tat, boğaz yanması.', severity:'danger'},
+        {t:45, event:'🚑 Acil servis kapasitesi dolmaya başladı.', severity:'critical'},
+        {t:78, event:'🏥 Çocuk hastanesi alarm verdi: 12 çocuk yatırıldı.', severity:'critical'},
+        {t:120, event:'💀 İlk ölüm vakası: 67 yaşında böbrek hastası.', severity:'critical'},
+        {t:180, event:'📺 Ulusal medya: "Florida\'da biyoterörizm" haberleri.', severity:'danger'},
+        {t:240, event:'🔴 FEMA bölgeyi afet bölgesi ilan etti.', severity:'critical'}
+      ],
+      counters:[
+        {id:'poisoned', label:'Zehirlenen', start:0, end:847, unit:'kişi', color:'danger', speed:3.5},
+        {id:'hospitalized', label:'Hastaneye Kaldırılan', start:0, end:124, unit:'kişi', color:'warn', speed:0.5},
+        {id:'dead', label:'Hayatını Kaybeden', start:0, end:7, unit:'kişi', color:'critical', speed:0.03},
+        {id:'elapsed', label:'Geçen Süre', start:0, end:240, unit:'dakika', color:'accent', speed:1}
+      ],
+      humanStory:'Saat 09:00\'da Florida\'da sıradan bir sabah. Çocuklar okula gidip su içiyor. Yaşlılar ilaçlarını alıp şehrin suyundan yudumluyor. Hiçbiri sistemin 5 dakika önce ele geçirildiğini bilmiyor. Yalnızca bir operatörün ekrana bakması ve farenin hareket ettiğini fark etmesi bu felaketi önledi. Etik soru: O operatör o sabah ekranda olmasa ne olurdu?',
+      prevented:'Bu vakada operatör müdahalesi felaketi önledi. Simülasyon, önlenemeyen senaryoyu göstermektedir.',
+      economicDamage:'₺2.4 milyar tahmini ekonomik zarar',
+      affectedArea:'15.000 kişilik şehir'
+    },
+    login:{
+      systemName:'OLDSMAR WTP — Control System v2.1',
+      lastAccess:'2021-02-04 09:12:33',
+      hint:'Tesis yöneticisi güçlü şifre kullanmadığını itiraf etti.',
+      creds:[{u:'admin',p:'1234'},{u:'admin',p:'admin'},{u:'operator',p:'1234'}],
+      vuln:'Sistem varsayılan admin/1234 kimlik bilgileriyle erişime izin veriyor. Brute-force koruması yok, hesap kilitleme mekanizması tanımlanmamış.'
+    },
+    params:[
+      {id:'naoh',name:'Sodyum Hidroksit (NaOH)',min:50,max:11100,safe:111,unit:'ppm',safeMax:500,criticalAt:2000,critMult:true,icon:'☣️',critTitle:'KRİTİK KİMYASAL ALARM',critMsg:'Sodyum hidroksit güvenli sınırın {x} katına çıktı. Bu seviyede su tüketimi ciddi yanık, körlük ve ölüme yol açabilir.',critStat:'Etkilenen nüfus: 15.000 kişi'},
+      {id:'ph',name:'pH Seviyesi',min:1,max:14,safe:7.2,unit:'pH',safeMin:6.5,safeMax:8.5},
+      {id:'pres',name:'Sistem Basıncı',min:10,max:150,safe:42,unit:'PSI',safeMax:80},
+      {id:'cl',name:'Klor Dozajı',min:0,max:10,safe:1.2,unit:'mg/L',step:0.1,safeMin:0.5,safeMax:4.0}
+    ],
+    network:[
+      {id:'int',icon:'🌐',name:'İnternet Bağlantısı',vuln:true,lbl:'KRİTİK',st:'Doğrudan internete açık',detail:'Kontrol sistemi VPN olmadan doğrudan internete bağlı. Dünyanın her yerinden erişim mümkün.',why:'OT ağı ile IT ağı arasında fiziksel veya mantıksal segmentasyon yapılmamış. Sistem bakım kolaylığı için internet erişimine açılmış.',how:'Shodan.io gibi araçlarla "port:5900 TeamViewer" sorgusuyla bu tip sistemler internet üzerinden dakikalar içinde tespit edilebilir. IP adresi bulununca doğrudan bağlantı girişimi yapılır.',fix:'Air-gap (fiziksel izolasyon) veya zorunluysa yalnızca VPN üzerinden şifreli erişim. OT ağı asla doğrudan internete açık olmamalı.',cve:'CVE kategorisi: Ağ segmentasyonu eksikliği (CWE-923)'},
+      {id:'tv',icon:'🖥️',name:'TeamViewer v13',vuln:true,lbl:'KRİTİK',st:'Eski sürüm — bilinen zafiyet',detail:'TeamViewer v13 kullanılıyor. Güncel güvenlik yamaları uygulanmamış. Bütçe nedeniyle upgrade yapılmadı.',why:'TeamViewer v13, uzaktan kod yürütme ve oturum ele geçirme açıklarına sahip. Yama döngüsü uygulanmamış sistemlerde bu açıklar aktif olarak istismar edilebilir.',how:'TeamViewer ID\'si tespit edildikten sonra sürüm parmak izi alınır. Eski sürüme özgü exploit ile şifresiz erişim ya da oturum hijacking mümkün olabilir.',fix:'Yazılım her zaman güncel tutulmalı. Uzaktan erişim araçları allowlist ile kısıtlanmalı, bağlantı günlükleri izlenmeli.',cve:'CVE-2020-13699 (TeamViewer URL handler)'}, 
+      {id:'vpn',icon:'🔒',name:'VPN Tüneli',vuln:false,lbl:'TESPİT',st:'VPN tüneli TANIMLI DEĞİL',detail:'Uzaktan erişim için zorunlu VPN altyapısı kurulmamış. Tüm bağlantılar şifresiz ve açık.',why:'VPN olmadan uzaktan bağlantılar şifresiz aktarılır. Man-in-the-middle saldırısıyla oturum trafiği dinlenip kimlik bilgileri ele geçirilebilir.',how:'Ağ trafiği Wireshark ile analiz edilir. Şifresiz protokol kullanılıyorsa kimlik bilgileri ve komutlar düz metin olarak görülebilir.',fix:'IPSec veya TLS tabanlı VPN zorunlu kılınmalı. MFA ile birlikte kullanılmalı.',cve:'CWE-319: Hassas verinin şifresiz iletimi'},
+      {id:'fw',icon:'🛡️',name:'Firewall / IDS',vuln:true,lbl:'YÜKSEK',st:'Firewall yetersiz — IDS yok',detail:'Gelen bağlantılar filtrelenmiyor. Anomali tespiti yok. Saldırı anında uyarı üretilemiyor.',why:'Whitelist tabanlı firewall kuralı olmadığında her IP adresi sisteme erişim girişiminde bulunabilir. IDS yoksa anormal trafik hacmi veya port tarama tespit edilemez.',how:'Saldırgan Nmap ile port tarama yapar (nmap -sV hedef_ip). Açık portlar ve servislerin sürümleri belirlenir. IDS yoksa bu tarama hiçbir uyarı üretmez.',fix:'Sadece belirli IP aralıklarından erişime izin veren whitelist kuralları. Ağ tabanlı IDS/IPS (Snort, Suricata). SIEM ile merkezi log analizi.',cve:'CWE-1008: Yetersiz ağ filtrelemesi'},
+      {id:'tfa',icon:'🔑',name:'Çok Faktörlü Kimlik',vuln:true,lbl:'YÜKSEK',st:'2FA tanımlı değil',detail:'Sisteme tek parola yeterli. SMS, uygulama veya donanım tokeni gibi ikinci faktör yok.',why:'Parola tek başına yeterli koruma sağlamaz. Brute-force, credential stuffing veya phishing ile ele geçirilen parolayla sisteme doğrudan erişilebilir.',how:'Saldırgan ele geçirilmiş admin/1234 kimliğiyle TeamViewer\'a bağlanır. 2FA olmadığı için ek doğrulama adımı yok — sistem açılır.',fix:'TOTP tabanlı authenticator uygulaması (Google Authenticator, Authy) veya donanım anahtarı (YubiKey) zorunlu kılınmalı.',cve:'CWE-308: Tek faktörlü kimlik doğrulama'},
+      {id:'log',icon:'📄',name:'Erişim Günlükleri',vuln:false,lbl:'TESPİT',st:'Günlükler kısmi — izleme yok',detail:'Erişim günlükleri tutuluyor ama gerçek zamanlı izleme ve anomali uyarısı yok.',why:'Pasif log tutmak yeterli değil. Saldırı anında uyarı üretilmezse operatör ekrana bakarken tespit edebiliyor — bu vakada olan tam olarak bu.',how:'Saldırgan sisteme bağlandı ve NaOH değerini değiştirdi. Operatör fareyi hareket ettiğini gördü. Sistem hiçbir otomatik uyarı üretmedi.',fix:'SIEM entegrasyonu, davranış tabanlı anomali tespiti, kritik parametre değişikliklerinde anlık SMS/e-posta uyarısı.',cve:'CWE-778: Yetersiz loglama'}
+    ],
+    ethics:{
+      question:'Güvenlik açığını bilerek sistemi teslim eden mühendis için en doğru etik değerlendirme hangisi?',
+      choices:[
+        {icon:'⚖️',lbl:'Deontolojik İhlal',txt:'İnsan yaşamı koşulsuz korunmalıydı; bütçe hiçbir gerekçe olamaz.',correct:true,feedback:'Doğru. Kant\'ın kategorik buyruğu: insan yaşamı araçsallaştırılamaz. Ödev koşulsuzdur.'},
+        {icon:'📊',lbl:'Kabul Edilebilir Risk',txt:'Olasılık düşüktü, faydacı hesap sistemi teslim etmeyi destekler.',correct:false,feedback:'Yanlış. Faydacı hesap bile yıkıcı sonuçları göz ardı edemez. Olasılığı küçümsemek faydacılığın tuzağıdır.'},
+        {icon:'📋',lbl:'Yönetici Sorumlu',txt:'Bildirdi ve onay aldı; sorumluluk yöneticiye geçti.',correct:false,feedback:'Yanlış. "Bildirdim, artık sorun değil" tutumu Nuremberg Savunması\'na yaklaşır. Mesleki etik bunu yeterli saymaz.'},
+        {icon:'🔧',lbl:'Teknik Hata',txt:'Teknik eksiklik vardı ama kasıt olmadığı için ahlaki sorumluluk yok.',correct:false,feedback:'Yanlış. İhmal de ahlaki sorumluluk doğurur. Sonuçları öngörme yükümlülüğü kasıtsız ihlalleri de kapsar.'}
+      ]
+    },
+    vulns:[
+      {sev:'KRİTİK',sc:'sc',nm:'Varsayılan / Zayıf Kimlik Bilgileri',desc:'admin/1234 gibi tahmin edilebilir kimlik bilgileriyle giriş mümkün. Kaba kuvvet koruması yok.',who:'→ Sistem mühendisi + Yönetici'},
+      {sev:'KRİTİK',sc:'sc',nm:'İnternet Erişimine Doğrudan Açık OT Ağı',desc:'OT ağı ile IT ağı arasında segmentasyon yok. Kontrol sistemi doğrudan internete açık.',who:'→ Ağ mimarı + Bütçe onaylayıcı'},
+      {sev:'KRİTİK',sc:'sc',nm:'Parametre Sınır Denetimi Yok',desc:'Kimyasal dozajlar için üst sınır doğrulaması tanımlanmamış.',who:'→ Yazılım geliştiricisi + Sistem entegratörü'},
+      {sev:'YÜKSEK',sc:'sh',nm:'Çok Faktörlü Kimlik Doğrulama Eksikliği',desc:'Uzaktan erişim yalnızca parola ile korunuyor.',who:'→ BT yöneticisi'},
+      {sev:'YÜKSEK',sc:'sh',nm:'Yetersiz Ağ İzleme ve IDS',desc:'Anormal trafik tespiti yok. Yetkisiz erişim operatör fark ederse anlaşılıyor.',who:'→ Ağ güvenlik ekibi'},
+      {sev:'ORTA',sc:'sm',nm:'Güncel Olmayan Uzaktan Erişim Yazılımı',desc:'TeamViewer v13 bilinen güvenlik açıklarına sahip.',who:'→ Sistem yöneticisi'}
+    ],
+    verdict:'Bu sistemdeki açıklar <em>teknik hata değil, etik ihlaldir.</em> Her açık bilinçli bir kararın sonucudur. <em>"Ben sadece kodumu yazdım"</em> savunması, 15.000 kişiyi tehlikeye atan kararların hiçbirini meşrulaştırmaz.'
+  },
+  {
+    id:'ukraine',
+    icon:'⚡',
+    title:'Ukrayna Elektrik Şebekesi Saldırısı',
+    location:'Kiev, Ukrayna — Aralık 2015',
+    sector:'enerji',
+    difficulty:'orta',
+    diffLabel:'Orta',
+    diffClass:'diff-mid',
+    color:'c-warn',
+    tags:['KRİTİK','enerji','Orta'],
+    tagClasses:['tag-crit','tag-sector','tag-high'],
+    desc:'BlackEnergy kötü amaçlı yazılımı ile 225.000 kullanıcı elektriksiz kaldı. İlk başarılı ICS siber saldırısı.',
+    bg:'rgba(255,170,0,.1)',
+    stats:[
+      {v:'225K',l:'Etkilenen'},
+      {v:'6 saat',l:'Kesinti'},
+      {v:'30+',l:'Trafo Merkezi'},
+      {v:'2015',l:'Yıl'}
+    ],
+    modules:['login','network','ethics','simulation','report'],
+    login:{
+      systemName:'KYIVOBLENERGO — SCADA Grid Control v4.7',
+      lastAccess:'2015-12-22 15:30:00',
+      hint:'Saldırganlar 6 ay önce phishing e-postasıyla sisteme sızdı. VPN kimlik bilgileri ele geçirilmişti.',
+      creds:[{u:'gridop01',p:'winter2015'},{u:'admin',p:'scada123'},{u:'operator',p:'ukraine'}],
+      vuln:'VPN kimlik bilgileri phishing ile ele geçirildi. Çok faktörlü doğrulama olmadığı için tek kullanıcı adı/şifre yeterli oldu. 6 aylık keşif süresinde tespit edilemedi.'
+    },
+    network:[
+      {id:'vpn',icon:'🔐',name:'VPN Erişim Kontrolü',vuln:true,lbl:'KRİTİK',st:'Ele geçirilmiş kimlik bilgileri',detail:'VPN, phishing ile elde edilen kimlik bilgileriyle aşıldı. 2FA olmadığı için ikinci koruma katmanı yoktu.',why:'Phishing e-postasıyla elde edilen kullanıcı adı/şifre, 2FA olmadığında sisteme tam erişim sağlar. Saldırgan meşru kullanıcı gibi görünür.',how:'Saldırgan kurumsal görünümlü e-posta hazırlar → çalışan sahte linke tıklar → kimlik bilgileri ele geçirilir → VPN\'e doğrudan bağlanılır. Tespit güçtür çünkü meşru kimlik bilgileri kullanılmaktadır.',fix:'TOTP veya donanım tokeni ile 2FA. Coğrafi konum kısıtlaması (sadece Ukrayna\'dan bağlantı). Anomali tespiti (çalışma saatleri dışı erişim uyarısı).',cve:'Teknik: CWE-308 Tek faktörlü kimlik; Sosyal: Phishing (T1566 MITRE ATT&CK)'},
+      {id:'hmi',icon:'🖥️',name:'HMI Sistemleri',vuln:true,lbl:'KRİTİK',st:'Uzaktan erişime açık HMI',detail:'Human-Machine Interface sistemleri internet üzerinden erişilebilir durumdaydı. Segmentasyon yapılmamıştı.',why:'HMI sistemleri operatörlerin fiziksel kontrol yapamadığında uzaktan erişim için tasarlanmıştır. Ama internete açık olması, tüm dünyanın aynı yetkiye sahip olması demektir.',how:'Shodan ile "port:102 S7" veya "GE CIMPLICITY" sorgusu çalıştırılır. Açık HMI sistemleri dakikalar içinde bulunur. Kimlik bilgileri varsa sisteme bağlanılır.',fix:'HMI sistemleri asla doğrudan internete açık olmamalı. Jump server / bastion host üzerinden, VPN ve MFA ile erişim.',cve:'CWE-923: Ağ segmentasyonu eksikliği; ICS-CERT Alert ICS-ALERT-14-176-02A'},
+      {id:'be',icon:'🦠',name:'BlackEnergy Kötü Yazılımı',vuln:true,lbl:'KRİTİK',st:'6 ay önce yüklendi — tespit edilmedi',detail:'Kötü amaçlı yazılım Haziran 2015\'te phishing e-postasıyla yüklendi. 6 ay boyunca tespit edilemedi.',why:'BlackEnergy bir RAT (Remote Access Trojan). Sisteme kurulduktan sonra gizlice keşif yapar, komuta-kontrol sunucusuyla haberleşir ve saldırı günü KillDisk modülünü çalıştırır.',how:'Phishing e-posta → Word dosyası açılır → makro etkinleştirilir → BlackEnergy yüklenir. Antivirüs imzaları güncellenmemişse veya zero-day kullanıyorsa tespit edilemez.',fix:'Makro çalıştırma politikası (sadece imzalı makrolar). Endpoint Detection & Response (EDR). Ağ trafiği analizi (C2 iletişimi tespiti). Düzenli threat hunting.',cve:'MITRE ATT&CK: G0034 (Sandworm) | T1193 Spear Phishing Attachment'},
+      {id:'ids',icon:'🛡️',name:'IDS/SIEM Sistemi',vuln:true,lbl:'YÜKSEK',st:'Yetersiz anomali tespiti',detail:'6 aylık keşif trafiği hiçbir alarm üretmedi. SIEM sistemi ya yoktu ya da yapılandırılmamıştı.',why:'IDS/SIEM yokken saldırgan 6 ay boyunca sistemi keşfeder, ağ haritasını çıkarır ve saldırı planı hazırlar. Tüm bu aktivite kayıt altına alınmaz.',how:'Eğer network flow analizi yapılsaydı, iç ağdan dış C2 sunucusuna düzenli küçük paketler (beacon trafiği) anomali olarak tespit edilebilirdi.',fix:'Zeek veya Suricata ile ağ tabanlı IDS. Splunk veya ELK Stack ile SIEM. Davranış tabanlı anomali tespiti (UEBA). 7/24 SOC operasyonu.',cve:'CWE-778: Yetersiz loglama ve izleme'},
+      {id:'seg',icon:'🔀',name:'Ağ Segmentasyonu',vuln:true,lbl:'YÜKSEK',st:'IT/OT ağı ayrımı yok',detail:'Kurumsal IT ağı ile operasyonel OT ağı birbirine bağlıydı. Saldırgan IT\'den OT\'ye geçebildi.',why:'IT/OT ağları birleşikse, kurumsal e-postada başlayan bir saldırı elektrik şebekesini kontrol eden sistemlere kadar ulaşabilir. Tam olarak olan bu.',how:'IT ağına erişim sağlayan saldırgan, ağ keşif araçlarıyla OT sistemlerini tespit eder. Aralarında firewall kuralı yoksa direkt erişim sağlanır.',fix:'Fiziksel air-gap veya en azından Data Diode. IEC 62443 standardına uygun OT ağ mimarisi. VLAN segmentasyonu + ACL kuralları.',cve:'NERC CIP-005 ihlali; IEC 62443-3-3 SL-2 gereksinimleri'},
+      {id:'bkp',icon:'💾',name:'Manuel Geri Dönüş Planı',vuln:false,lbl:'HAZIR',st:'Kısmi manuel kontrol mevcut',detail:'Eski analog sistemler hâlâ çalışıyordu. Bu sayede 6 saat içinde kısmi güç sağlanabildı.',why:'Bu bir güçlü yan: Ukrayna\'nın eski analog altyapısı dijital saldırıdan etkilenmedi. Resilience (dayanıklılık) planlamasının önemi.',how:'Saldırganlar dijital kontrol sistemlerini devre dışı bıraktı. Ama saha teknisyenleri manuel anahtarlama ile devreye girdi.',fix:'Her kritik dijital sistemin manuel geri dönüş prosedürü olmalı. Düzenli tatbikat. Analog yedekleme korunmalı.',cve:'Pozitif örnek: NIST SP 800-82 Resilience Planning'}
+    ],
+    ethics:{
+      question:'Enerji şirketinin 6 ay boyunca ihlali tespit edememesi etik açıdan nasıl değerlendirilmelidir?',
+      choices:[
+        {icon:'👁️',lbl:'İzleme Görevi İhlali',txt:'Kritik altyapı operatörünün sürekli izleme yükümlülüğü vardı; 6 aylık körlük ihmaldir.',correct:true,feedback:'Doğru. Hans Jonas\'ın Sorumluluk İlkesi: kritik sistemleri işletenler, olası tehlikeleri önceden tespit etme yükümlülüğü taşır.'},
+        {icon:'🌍',lbl:'Devlet Saldırısı',txt:'Rusya devlet destekli saldırı; özel şirketten bu tespiti beklemek haksız.',correct:false,feedback:'Kısmen doğru ama yeterli değil. Tehdit kaynağı ne olursa olsun, güvenlik yükümlülüğü izleme altyapısı kurmayı gerektirir.'},
+        {icon:'💰',lbl:'Bütçe Kısıtlaması',txt:'SIEM ve gelişmiş izleme pahalı; enerji şirketinden bu yatırım beklenmez.',correct:false,feedback:'Yanlış. Kritik altyapı operatörleri için güvenlik yatırımı bir seçenek değil, yasal ve etik zorunluluktur.'},
+        {icon:'🔬',lbl:'Teknik Sınırlılık',txt:'APT saldırıları tespiti çok zor; o dönemde mevcut araçlar yetersizdi.',correct:false,feedback:'Yanlış. 2015\'te bile IDS/SIEM sistemleri mevcuttu. Tespit edilememesi teknik değil, yatırım/yapılandırma kararıdır.'}
+      ]
+    },
+    vulns:[
+      {sev:'KRİTİK',sc:'sc',nm:'Phishing ile VPN Kimlik Bilgisi Ele Geçirme',desc:'Çalışanlar sosyal mühendislik saldırısına karşı korumasızdı. Eğitim ve 2FA yoktu.',who:'→ Güvenlik ekibi + İK (farkındalık eğitimi)'},
+      {sev:'KRİTİK',sc:'sc',nm:'6 Aylık Tespit Edilemeyen İhlal',desc:'BlackEnergy 6 ay boyunca sistemde kaldı. IDS/SIEM ya yoktu ya da yanlış yapılandırılmıştı.',who:'→ SOC ekibi + Güvenlik yöneticisi'},
+      {sev:'KRİTİK',sc:'sc',nm:'IT/OT Ağ Segmentasyonu Eksikliği',desc:'Saldırgan kurumsal ağdan SCADA sistemine geçebildi. Fiziksel veya mantıksal ayrım yapılmamıştı.',who:'→ Ağ mimarı + Yönetim kurulu'},
+      {sev:'YÜKSEK',sc:'sh',nm:'HMI Uzaktan Erişim Güvensizliği',desc:'Operatör panelleri internetten erişilebilirdi. Beyaz liste veya erişim kısıtlaması uygulanmamıştı.',who:'→ OT güvenlik mühendisi'},
+      {sev:'ORTA',sc:'sm',nm:'Çalışan Siber Farkındalık Eksikliği',desc:'Phishing e-postası birden fazla çalışan tarafından açıldı. Düzenli tatbikat ve eğitim yoktu.',who:'→ İK departmanı + Üst yönetim'}
+    ],
+    simulation:{
+      title:'Ukrayna Elektrik Krizi — Kış Gecesinde Karanlık',
+      mapType:'grid',
+      mapLabel:'Kiev Bölgesi, Ukrayna — 225.000 Kişi',
+      mapSvg:'ukraine',
+      timerLabel:'Şebeke Çöktürüldü — Aralık 2015, Saat 15:30',
+      phases:[
+        {t:0, event:'⚡ 30 trafo merkezi aynı anda devre dışı bırakıldı.', severity:'critical'},
+        {t:5, event:'🌡️ Dış sıcaklık: -10°C. Isınma sistemleri durdu.', severity:'danger'},
+        {t:15, event:'🏥 Hastaneler jeneratöre geçti — yakıt rezervi 6 saat.', severity:'warn'},
+        {t:45, event:'👴 Yaşlı bakım evleri karanlıkta. Hipotermi vakaları başladı.', severity:'critical'},
+        {t:90, event:'💊 İnsülin ve ilaçlar bozulmaya başladı — soğuk zinciri koptu.', severity:'danger'},
+        {t:120, event:'🚑 İlk hipotermi ölümü: 81 yaşında bakım evi sakini.', severity:'critical'},
+        {t:180, event:'🔥 Isınmak için ateş yakma kazaları: 4 yangın.', severity:'danger'},
+        {t:360, event:'❄️ Boru donmaları: 2.000+ ev su baskınıyla karşı karşıya.', severity:'danger'}
+      ],
+      counters:[
+        {id:'blacked', label:'Elektriksiz Kalan', start:0, end:225000, unit:'kişi', color:'danger', speed:937},
+        {id:'frozen', label:'Hipotermi Vakası', start:0, end:312, unit:'kişi', color:'warn', speed:1.3},
+        {id:'dead', label:'Soğuktan Ölen', start:0, end:18, unit:'kişi', color:'critical', speed:0.075},
+        {id:'elapsed', label:'Kesinti Süresi', start:0, end:360, unit:'dakika', color:'accent', speed:1.5}
+      ],
+      humanStory:'Aralık\'ın en soğuk gecesi. Ukrayna\'da 225.000 ev -10 derecede karanlığa gömüldü. Elektrikli battaniyeler çalışmıyor. Yaşlılar üst üste giysi giyerek ısınmaya çalışıyor. Ebeveynler çocuklarına mum ışığında hikaye okuyor. Dışarıda hipotermi saatlerce sürerse öldürür. Bu yalnızca teknik bir arıza değil: birinin "güvenlik yatırımı çok pahalı" demesinin sonucu.',
+      prevented:'Bu saldırı gerçekleşti. Ukrayna güçleri manuel müdahaleyle 6 saatte kısmi gücü sağladı.',
+      economicDamage:'$22 milyon doğrudan + $150M+ dolaylı ekonomik zarar',
+      affectedArea:'225.000 kişi, Aralık kışı ortasında'
+    },
+    verdict:'Ukrayna saldırısı, <em>tek bir teknik açığın değil</em>, sistemik bir güvenlik kültürü eksikliğinin sonucudur. <em>6 aylık tespit edilememe</em> sürecinde her katmanda — teknik, yönetimsel, eğitimsel — etik ihlaller birikti.'
+  },
+  {
+    id:'colonial',
+    icon:'⛽',
+    title:'Colonial Pipeline Fidye Saldırısı',
+    location:'ABD Doğu Kıyısı — Mayıs 2021',
+    sector:'enerji',
+    difficulty:'orta',
+    diffLabel:'Orta',
+    diffClass:'diff-mid',
+    color:'c-warn',
+    tags:['YÜKSEK','enerji','Orta'],
+    tagClasses:['tag-high','tag-sector','tag-high'],
+    desc:'DarkSide fidye yazılımı 5.500 km\'lik boru hattını kapattı. 4,4 milyon dolar fidye ödendi.',
+    bg:'rgba(255,100,0,.1)',
+    stats:[
+      {v:'5.500km',l:'Boru Hattı'},
+      {v:'$4.4M',l:'Fidye'},
+      {v:'6 gün',l:'Kesinti'},
+      {v:'2021',l:'Yıl'}
+    ],
+    modules:['login','network','ethics','simulation','report'],
+    login:{
+      systemName:'COLONIAL PIPELINE — IT Control Center',
+      lastAccess:'2021-05-06 23:41:00',
+      hint:'Saldırganlar VPN hesabına dark web\'den satın alınan kimlik bilgileriyle girdiler.',
+      creds:[{u:'vpnuser',p:'Colonial1'},{u:'admin',p:'pipeline123'},{u:'remote',p:'password1'}],
+      vuln:'Saldırıda kullanılan VPN hesabı artık aktif değildi ama silinmemişti. Dark web\'de sızdırılmış şifre ile 2FA olmadan sisteme girildi.'
+    },
+    network:[
+      {id:'vpn',icon:'🔐',name:'Eski VPN Hesapları',vuln:true,lbl:'KRİTİK',st:'Aktif olmayan hesap silinmemiş',detail:'Kullanılmayan VPN hesabı hâlâ aktifti. Hesap yaşam döngüsü yönetimi uygulanmamıştı.',why:'Bir çalışan ayrıldığında veya rolü değiştiğinde hesabı silinmezse "hayalet hesap" oluşur. Saldırganlar bu hesapları hedef alır çünkü izlenmez ve şüphe çekmez.',how:'Have I Been Pwned veya dark web marketplace\'lerden şifre satın alınır → VPN adresine bağlantı denenir → 2FA yoksa anında içeri girilir. Bu vakada tam olarak olan bu.',fix:'IAM (Identity Access Management) politikası: ayrılış/rol değişikliğinde otomatik hesap devre dışı bırakma. Quarterly erişim gözden geçirme. Dark web credential monitoring.',cve:'CWE-613: Yetersiz oturum süresi + IAM-001 Ghost Account'},
+      {id:'pass',icon:'🔑',name:'Şifre Hijyeni',vuln:true,lbl:'KRİTİK',st:'Dark web\'de sızdırılmış şifre',detail:'Çalışanın şifresi başka bir ihlalden sızdırılmış ve dark web\'de satışa çıkmıştı. Şifre yenileme politikası yoktu.',why:'İnsanlar aynı şifreyi birden fazla yerde kullanır. Başka bir site ihlal edildiğinde o şifre "credential stuffing" saldırılarında kullanılır.',how:'Saldırgan RockYou2021 gibi sızdırılmış şifre listelerini veya dark web satışlarını kullanır. "credential stuffing" ile hedef sisteme tüm liste denenir.',fix:'Şifre manager zorunluluğu (Bitwarden, 1Password). Haveibeenpwned entegrasyonu. Parola değiştirme politikası. Her servis için benzersiz şifre.',cve:'OWASP: A07:2021 Identification and Authentication Failures'},
+      {id:'tfa',icon:'📱',name:'Çok Faktörlü Kimlik',vuln:true,lbl:'KRİTİK',st:'VPN\'de 2FA zorunlu değil',detail:'Kritik altyapı VPN erişiminde 2FA zorunluluğu yoktu. Tek parola yeterliydi.',why:'Şifre ne kadar güçlü olursa olsun tek başına yeterli değildir. Colonial vakasında şifre zaten ele geçirilmişti — 2FA olsaydı saldırı burada durabilirdi.',how:'Saldırgan ele geçirdiği şifreyle VPN\'e bağlanır. 2FA adımı yoktur → doğrudan içeri girer. Tüm ihlal bu tek noktada önlenebilirdi.',fix:'TOTP (Authenticator uygulaması) veya FIDO2/WebAuthn (YubiKey). Özellikle VPN ve kritik sistem erişimleri için 2FA zorunlu olmalı.',cve:'CWE-308: Single-factor authentication on critical system'},
+      {id:'seg',icon:'🔀',name:'IT/OT Segmentasyonu',vuln:false,lbl:'MEVCUT',st:'Temel ayrım uygulandı',detail:'Colonial, IT ve OT ağlarını ayırmıştı. Saldırı IT sistemlerini etkiledi; OT\'ye geçemedi. Ancak şirket panikleyerek OT\'yi manuel kapattı.',why:'Olumlu örnek: Segmentasyon çalıştı. Boru hattı dijital olarak saldırıya uğramadı. Ama yönetim kararıyla kapatıldı — bu panik kararı asıl hasarı yarattı.',how:'Saldırganlar OT\'ye geçemedi. Ancak Colonial yönetimi "OT da etkilenmiş olabilir" korkusuyla boru hattını manuel kapattı. Bu panik kararı gereksizdi.',fix:'Segmentasyon doğru uygulandı — iyi örnek. Eksik olan: olay müdahale planı ve yönetim kademesine teknik bilgi aktarımı.',cve:'Pozitif örnek: NIST SP 800-82 Rev.3 Section 5.4'},
+      {id:'bkp',icon:'💾',name:'Yedekleme ve Kurtarma',vuln:true,lbl:'YÜKSEK',st:'Yedeklerden geri dönüş çok yavaş',detail:'Fidye yazılımı yedekleme sistemlerini de etkilemişti. Geri dönüş planı test edilmemişti.',why:'3-2-1 kuralı: 3 kopya, 2 farklı medya, 1 offline. Yedekleme sistemi aynı ağda ve fidye yazılımından etkilenebilecek şekilde bağlıysa yedek işe yaramaz.',how:'Fidye yazılımı ağ paylaşımlı sürücüleri ve bağlı yedekleme sunucularını da şifreler. Offline veya immutable yedek yoksa geri dönüş imkansız.',fix:'Air-gapped veya immutable backup (değiştirilemez yedek). Bulut tabanlı yedekleme (ayrı tenant). Düzenli geri dönüş tatbikatı (yedek gerçekten çalışıyor mu?).',cve:'NIST SP 800-34 Rev.1: Contingency Planning'},
+      {id:'mon',icon:'🔍',name:'Sürekli İzleme',vuln:true,lbl:'YÜKSEK',st:'İhlal anında tespit edilemedi',detail:'Saldırı başladıktan saatler sonra tespit edilebildi. Gerçek zamanlı tehdit izleme yetersizdi.',why:'Fidye yazılımı yavaş yayılır — önce keşif, sonra yayılma, en son şifreleme. Bu süreç saatler, bazen günler alır. İyi bir SIEM bu imzayı yakalamalı.',how:'DarkSide, birkaç saat boyunca ağda hareket etti. Lateral movement, credential dumping ve veri sızdırma aşamaları gerçek zamanlı izlemeyle tespit edilebilirdi.',fix:'EDR çözümü (CrowdStrike, SentinelOne). SIEM + SOAR otomasyonu. 24/7 MDR (Managed Detection & Response) hizmeti.',cve:'MITRE ATT&CK: T1486 Data Encrypted for Impact'}
+    ],
+    ethics:{
+      question:'Colonial fidyeyi ödemeye karar verdi. Bu karar etik açıdan nasıl değerlendirilir?',
+      choices:[
+        {icon:'⚡',lbl:'Zorunlu Pragmatizm',txt:'6 gün kesinti milyarlarca zarara yol açıyordu; fidye ödemek en az zararlı seçenekti.',correct:false,feedback:'Kısmen makul ama etik değil. Fidye ödemek gelecekteki saldırıları teşvik eder ve suç ekosistemini besler.'},
+        {icon:'🚫',lbl:'Etik Çöküş',txt:'Fidye ödemek suç örgütünü finanse eder ve diğer altyapıları tehlikeye atar.',correct:true,feedback:'Doğru. FBI ve uzmanlar fidye ödenmemesini önerir. Ödeme, fidye yazılımı ekosistemini güçlendirir ve Colonial\'i tekrar hedef yapabilir.'},
+        {icon:'🏛️',lbl:'Devletin Sorumluluğu',txt:'Devlet kritik altyapıyı korumalıydı; şirketin tercihini eleştirmek haksız.',correct:false,feedback:'Yanlış. Her iki sorumluluk da geçerlidir: devlet düzenleme yapmalı, şirket de temel güvenliği sağlamalıydı.'},
+        {icon:'📊',lbl:'Faydacı Hesap',txt:'Fidye ödeyerek topluma verilen zarar minimize edildi; doğru karar.',correct:false,feedback:'Faydacılık sadece anlık zarara bakamaz. Uzun vadede fidye ekonomisinin büyümesi çok daha fazla zarara yol açar.'}
+      ]
+    },
+    vulns:[
+      {sev:'KRİTİK',sc:'sc',nm:'Aktif Olmayan VPN Hesabı Silinmemiş',desc:'Kullanılmayan hesap yaşam döngüsü yönetimi eksikliğinden ötürü aktif kaldı.',who:'→ IT yöneticisi + IAM ekibi'},
+      {sev:'KRİTİK',sc:'sc',nm:'VPN\'de Çok Faktörlü Kimlik Doğrulama Yok',desc:'Kritik altyapı erişiminde 2FA zorunlu değildi.',who:'→ Güvenlik mimarı + CISO'},
+      {sev:'KRİTİK',sc:'sc',nm:'Sızdırılmış Kimlik Bilgisi Takibi Yok',desc:'Dark web izleme yapılmıyordu; çalışanın şifresi satışa çıkmıştı ama bilinmiyordu.',who:'→ Güvenlik operasyon merkezi'},
+      {sev:'YÜKSEK',sc:'sh',nm:'Fidye Yazılımı Yedekleri de Etkiler',desc:'Yedekleme sistemleri siber saldırıya karşı izole edilmemişti.',who:'→ BT altyapı ekibi'},
+      {sev:'ORTA',sc:'sm',nm:'Olay Müdahale Planı Test Edilmemiş',desc:'Şirket saldırı altında paniğe kapıldı. Senaryo tatbikatları yapılmamıştı.',who:'→ CISO + Üst yönetim'}
+    ],
+    simulation:{
+      title:'Colonial Pipeline Krizi — ABD Doğu Kıyısı Yakıt Felaketi',
+      mapType:'pipeline',
+      mapLabel:'5.500 km — ABD Güneyi\'nden Kuzey\'e',
+      mapSvg:'colonial',
+      timerLabel:'Boru Hattı Kapatıldı — 7 Mayıs 2021',
+      phases:[
+        {t:0, event:'⛽ 5.500 km\'lik boru hattı tamamen kapandı.', severity:'critical'},
+        {t:60, event:'🚗 İlk istasyonlarda kuyruklar. Fiyatlar tırmanıyor.', severity:'warn'},
+        {t:180, event:'✈️ 17 havalimanı yakıt kısıtlaması uygulamaya başladı.', severity:'danger'},
+        {t:360, event:'⛽ Güneydoğu\'nun %70 akaryakıt istasyonu tükendi.', severity:'critical'},
+        {t:720, event:'🏥 Ambulanslar yakıt bulmakta güçlük çekiyor.', severity:'danger'},
+        {t:1440, event:'💰 Ulusal ortalama benzin fiyatı 7 yılın en yüksek seviyesinde.', severity:'warn'},
+        {t:2160, event:'🗣️ Başkan olağanüstü hal ilan etti.', severity:'danger'},
+        {t:8640, event:'🔑 $4.4M fidye ödendi. Hat kısmen açıldı.', severity:'critical'}
+      ],
+      counters:[
+        {id:'stations', label:'Yakıtsız İstasyon', start:0, end:11000, unit:'adet', color:'danger', speed:45},
+        {id:'flights', label:'Etkilenen Uçuş', start:0, end:3400, unit:'sefer', color:'warn', speed:14},
+        {id:'states', label:'Olağanüstü Hal İlan Eden Eyalet', start:0, end:18, unit:'eyalet', color:'critical', speed:0.075},
+        {id:'elapsed', label:'Kesinti Süresi', start:0, end:8640, unit:'dakika', color:'accent', speed:36}
+      ],
+      humanStory:'17 eyalette milyonlarca araç boş deposuyla. Hemşireler işe gidebilmek için geceleri yakıt kuyruğunda. Tıbbi taşıma araçları gidemedikleri için hastalar nakledilemiyor. Bir fidye yazılımı ve "yakıt tükenmez" varsayımı — işte bu kadar. Kritik altyapı güvenliği soyut değil, ambulansın gittiği ya da gidemediği kadar somut.',
+      prevented:'Bu saldırı gerçekleşti. 6 gün süren kesinti, $4.4M fidye ve ABD tarihinin en büyük siber kaynaklı yakıt kriziyle sonuçlandı.',
+      economicDamage:'$4.4M fidye + $14 milyar toplam ekonomik etki',
+      affectedArea:'17 ABD eyaleti, 50 milyon insan'
+    },
+    verdict:'Colonial vakası, <em>tek bir ihmalin domino etkisi</em> yaratabileceğini gösterdi. Silinmemiş bir VPN hesabı, 2FA\'nın yokluğu ve şifre hijyeni eksikliği — her biri <em>bütçe veya "önemi yok" kararlarının</em> ürünüdür.'
+  },
+  {
+    id:'hospital',
+    icon:'🏥',
+    title:'Düsseldorf Üniversite Hastanesi',
+    location:'Düsseldorf, Almanya — Eylül 2020',
+    sector:'saglik',
+    difficulty:'zor',
+    diffLabel:'İleri',
+    diffClass:'diff-hard',
+    color:'c-danger',
+    tags:['KRİTİK','sağlık','Zor'],
+    tagClasses:['tag-crit','tag-sector','tag-crit'],
+    desc:'Fidye saldırısı acil servisi kapattı. Yönlendirilen hasta hayatını kaybetti. İlk siber saldırı kaynaklı ölüm vakası.',
+    bg:'rgba(255,58,48,.12)',
+    stats:[
+      {v:'1',l:'Can Kaybı'},
+      {v:'13 gün',l:'Sistem Dışı'},
+      {v:'30+',l:'Sunucu'},
+      {v:'2020',l:'Yıl'}
+    ],
+    modules:['login','network','ethics','simulation','report'],
+    login:{
+      systemName:'DÜSSELDORF UNIVERSITÄTSKLINIKUM — HIS v7.2',
+      lastAccess:'2020-09-09 02:17:44',
+      hint:'Saldırganlar Citrix\'in bilinen açığını (CVE-2019-19781) 7 ay önce istismar etmişti.',
+      creds:[{u:'klinik_admin',p:'Dusseldorf2020'},{u:'admin',p:'hospital1'},{u:'citrix',p:'admin123'}],
+      vuln:'Citrix CVE-2019-19781 açığı Ocak 2019\'da duyuruldu. Düsseldorf hastanesi yamayı 7 ay boyunca uygulamadı. Saldırganlar bu sürede arka kapı kurdu.'
+    },
+    network:[
+      {id:'citrix',icon:'🖥️',name:'Citrix Açığı (7 Ay Yama Yok)',vuln:true,lbl:'KRİTİK',st:'CVE-2019-19781 yamlanmadı',detail:'Kritik bir güvenlik açığı 7 ay boyunca yamlanmadı. Bu sürede saldırganlar sisteme sızdı ve arka kapı kurdu.',why:'CVE-2019-19781 kimlik doğrulamasız uzaktan kod yürütme açığıdır. CVSS skoru 9.8 (Kritik). Yamayı geciktirmenin her günü, saldırı penceresini açık tutar.',how:'Saldırgan hedef kurumun Citrix sürümünü tespit eder → public exploit kodu indirilir → "/vpn/../vpns/cfg/smb.conf" path traversal ile açık istismar edilir → reverse shell alınır → arka kapı kurulur.',fix:'Kritik açıklar için SLA: 24-48 saat içinde yama zorunluluğu. Patch management sistemi (Qualys, Tenable). Yama yapılamazsa WAF ile geçici mitigasyon.',cve:'CVE-2019-19781 (Citrix ADC/Gateway) CVSS 9.8'},
+      {id:'seg',icon:'🔀',name:'Ağ Segmentasyonu',vuln:true,lbl:'KRİTİK',st:'Kritik sistemler ayrılmamış',detail:'Tıbbi cihazlar, hasta kayıtları ve idari sistemler aynı ağdaydı. Fidye yazılımı tüm ağa yayıldı.',why:'Hastanelerde tıbbi cihazlar (MRI, yaşam destek) genellikle eski sistemler çalıştırır ve yamalanamamaz. Bunların ayrı VLAN\'da izole edilmesi şarttır.',how:'Fidye yazılımı bir sisteme bulaştıktan sonra ağ paylaşımlarını, SMB protokolünü ve Domain Controller\'ı kullanarak yanal hareket yapar. Segmentasyon yoksa tüm hastane etkilenir.',fix:'VLAN segmentasyonu: Tıbbi cihazlar / Klinik sistemler / İdari sistemler / Hasta Wi-Fi ayrı. Her segment arası sıkı firewall kuralı.',cve:'NIST SP 800-82 Rev.3: Medical Device Network Segmentation'},
+      {id:'bkp',icon:'💾',name:'Yedekleme Sistemleri',vuln:true,lbl:'KRİTİK',st:'Yedekler de şifrelendi',detail:'Yedekleme sistemleri ayrı ağda değildi. Fidye yazılımı yedekleri de şifreledi; geri dönüş 13 gün sürdü.',why:'Yedekler ana ağa bağlıysa fidye yazılımı onları da şifreler. 13 günlük hastane kesintisi ve bir hasta hayatı kaybı: yedek stratejisinin maliyeti.',how:'Fidye yazılımı SMB üzerinden ağ sürücülerini tarar, Domain Admin yetkisiyle yedek sunucularına erişir ve şifreler. Bağlı her şey hedef olur.',fix:'3-2-1-1-0 kuralı: 3 kopya, 2 medya türü, 1 offsite, 1 offline (air-gapped), 0 hata (test edilmiş). Immutable backup (Veeam, Rubrik).',cve:'NIST SP 800-34: Contingency Planning for Federal Information Systems'},
+      {id:'patch',icon:'🔧',name:'Yama Yönetimi',vuln:true,lbl:'YÜKSEK',st:'Düzenli yama politikası yok',detail:'Sunucularda bekleyen yüzlerce güvenlik güncellemesi tespit edildi. Yama yönetimi sistematik değildi.',why:'Yamalanmamış sistemler bilinen CVE\'ler için düşük asılı meyve (low-hanging fruit) hâline gelir. Saldırganlar önce hedefin açık CVE\'lerini tarar.',how:'Nessus veya OpenVAS gibi vulnerability scanner ile hedef ağ taranır. Kritik CVE\'ler listelenir. Kamuoyunda exploit kodu bulunan açıklar önceliklendirilir.',fix:'Patch management yazılımı (WSUS, SCCM, Ansible). Aylık patch Tuesday döngüsü. Kritik açıklar için acil yama prosedürü.',cve:'OWASP: A06:2021 Vulnerable and Outdated Components'},
+      {id:'acil',icon:'🚑',name:'Acil Durum Planı',vuln:true,lbl:'YÜKSEK',st:'Siber saldırı senaryosu planlanmamış',detail:'Hastane acil durum planı doğal afetler için hazırdı. Siber saldırı senaryosu hiç test edilmemişti.',why:'Siber saldırı anında yönetim kademesi ne yapacağını bilmiyordu. Hasta yönlendirme kararları gecikmeli alındı. Gecikme, bir can kaybına yol açtı.',how:'Acil durum planı test edilmemişti → saldırı anında her birim kendi kararını verdi → koordinasyon bozuldu → hasta 30 km uzaktaki hastaneye yönlendirildi → geç müdahale.',fix:'Yıllık siber tatbikat (tabletop exercise). İletişim ağacı ve görev atamaları. Klinik iş sürekliliği planı (elle kayıt prosedürleri). Hasta yönlendirme protokolü.',cve:'ISO 22301: Business Continuity Management'},
+      {id:'monitor',icon:'🔍',name:'Ağ İzleme',vuln:false,lbl:'KISMI',st:'Temel izleme mevcut',detail:'Bazı izleme araçları vardı ama fidye yazılımı yeterince aktive olmadan önce tespit edilemedi.',why:'Temel izleme, bilinen imzaları tanır. Gelişmiş fidye yazılımı obfuscation ve living-off-the-land teknikleriyle imza tabanlı tespiti atlatır.',how:'Saldırgan meşru Windows araçlarını (PowerShell, WMI, certutil) kullanarak hareket eder. İmza tabanlı AV bunları zararlı olarak işaretlemez.',fix:'Davranış tabanlı EDR (CrowdStrike Falcon, SentinelOne). UEBA (Kullanıcı davranış analizi). Honeypot sistemleri.',cve:'MITRE ATT&CK: T1059 Command and Scripting Interpreter'}
+    ],
+    ethics:{
+      question:'Bir hasta siber saldırı sonucu hayatını kaybetti. Etik sorumluluk kime aittir?',
+      choices:[
+        {icon:'⛓️',lbl:'Tüm Zincir Sorumlu',txt:'Yamayı geciktiren IT, planlamayan yönetim, denetlemeyen devlet — hepsi paylaşımlı sorumludur.',correct:true,feedback:'Doğru. Bu, Hans Jonas\'ın sorumluluk zincirine en uygun yaklaşım. Bir hayat kaybı, tek bir kararın değil, sistemik ihmalin sonucudur.'},
+        {icon:'💻',lbl:'Sadece Saldırgan Sorumlu',txt:'Asıl suç, sistemi hackleyen saldırgana aittir; hastanenin savunması mükemmel olamazdı.',correct:false,feedback:'Eksik. Saldırgan suçludur ama 7 aylık yamama ihmali doğrudan katkı faktörüdür. Birden fazla aktör ahlaki sorumluluk taşır.'},
+        {icon:'🏛️',lbl:'Devlet Sorumlu',txt:'Sağlık altyapısını koruması gereken devlet, düzenleyici boşluğu nedeniyle sorumludur.',correct:false,feedback:'Kısmen doğru ama yeterli değil. Devlet düzenlemesi gereklidir ancak hastane yönetiminin birincil sorumluluğunu ortadan kaldırmaz.'},
+        {icon:'⚡',lbl:'Force Majeure',txt:'Siber saldırı öngörülemeyen bir olaydır; kimse sorumlu tutulamaz.',correct:false,feedback:'Yanlış. CVE-2019-19781 7 ay önce kamuoyuna duyurulmuştu. Öngörülemeyen değil, ihmal edilen bir tehlikeydi.'}
+      ]
+    },
+    vulns:[
+      {sev:'KRİTİK',sc:'sc',nm:'Kritik Açık 7 Ay Boyunca Yamlanmadı',desc:'CVE-2019-19781 duyurulduktan 7 ay sonra saldırı gerçekleşti. Yama yönetimi sistematik değildi.',who:'→ IT güvenlik ekibi + CIO + Hastane yönetimi'},
+      {sev:'KRİTİK',sc:'sc',nm:'Tıbbi Ağ Segmentasyonu Yok',desc:'Hasta bakım sistemleri ve idari sistemler aynı ağdaydı. Saldırı tüm hastaneyi etkiledi.',who:'→ Ağ mimarı + Tıbbi bilişim departmanı'},
+      {sev:'KRİTİK',sc:'sc',nm:'Yedekleme Sistemleri İzole Değil',desc:'Fidye yazılımı yedekleri de şifreledi. 13 günlük kesinti ve bir can kaybı.',who:'→ IT altyapı ekibi'},
+      {sev:'KRİTİK',sc:'sc',nm:'Siber Saldırı Olay Müdahale Planı Yok',desc:'Yönlendirilen hasta hayatını kaybetti; acil kapasite planı siber senaryoyu kapsamıyordu.',who:'→ Hastane yönetimi + Kalite güvence ekibi'},
+      {sev:'YÜKSEK',sc:'sh',nm:'Düzenleyici Denetim Eksikliği',desc:'Alman sağlık IT güvenlik standartları bu tür altyapıları yeterince denetlemiyordu.',who:'→ BSI (Federal Bilgi Güvenliği Ofisi) + Sağlık Bakanlığı'}
+    ],
+    simulation:{
+      title:'Düsseldorf Hastanesi — Dijital Felaket, Gerçek Ölüm',
+      mapType:'hospital',
+      mapLabel:'Düsseldorf Üniversite Hastanesi, Almanya',
+      mapSvg:'hospital',
+      timerLabel:'Sistemler Şifrelendi — 10 Eylül 2020, Saat 02:17',
+      phases:[
+        {t:0, event:'💻 30 sunucu aynı anda şifrelendi. Tüm hasta kayıtları erişilemez.', severity:'critical'},
+        {t:3, event:'📺 Ekranlar kararıyor: "Your files are encrypted — contact us"', severity:'critical'},
+        {t:12, event:'🚑 Acil servis kapatıldı. Ambulanslar yönlendirilmeye başlandı.', severity:'danger'},
+        {t:25, event:'💔 Kritik hasta 32 km uzaktaki Wuppertal\'a yönlendirildi.', severity:'critical'},
+        {t:47, event:'😢 Yönlendirilen hasta hayatını kaybetti. İlk siber kaynaklı ölüm.', severity:'critical'},
+        {t:180, event:'🔬 Laboratuvar sonuçları alınamıyor. 5 operasyon iptal edildi.', severity:'danger'},
+        {t:720, event:'📋 Kağıt-kalem dönemi: doktorlar elle not tutuyor.', severity:'warn'},
+        {t:13*24*60, event:'🔓 13 gün sonra sistemler kısmen kurtarıldı.', severity:'warn'}
+      ],
+      counters:[
+        {id:'servers', label:'Şifrelenmiş Sunucu', start:0, end:30, unit:'adet', color:'danger', speed:0.125},
+        {id:'patients', label:'Başka Hastaneye Yönlendirilen', start:0, end:247, unit:'hasta', color:'warn', speed:1.03},
+        {id:'ops', label:'İptal Edilen Operasyon', start:0, end:78, unit:'ameliyat', color:'critical', speed:0.325},
+        {id:'elapsed', label:'Sistem Dışı Kalış', start:0, end:13*24*60, unit:'dakika', color:'accent', speed:80}
+      ],
+      humanStory:'Gece 02:17. Yoğun bakım hemşiresi hasta monitöründeki uyarıyı görmek için ekrana tıklıyor — hiçbir şey olmuyor. Başka bir ekran açıyor, orası da donmuş. Acil servise koşuyor: "Sistemler çöktü." Dışarıda bir ambulans, kalp krizi geçiren hasta, trafik halinde. En yakın hastane burası — ama artık kabul edemiyor. O hastanın ölümü ne zaman gerçekleşti? Bir fidye yazılımı yüklendiğinde mi? Silinmemiş bir VPN hesabı oluşturulduğunda mı? Yoksa 7 yıl önce, "yama bekleyebilir" denildiğinde mi?',
+      prevented:'Bu saldırı gerçekleşti. Bir hasta hayatını kaybetti. Siber saldırıya bağlı ilk ölüm vakası olarak tarihe geçti.',
+      economicDamage:'€54 milyon sistem kurtarma + hesaplanamaz insan maliyeti',
+      affectedArea:'Almanya\'nın en büyük üniversite hastanelerinden biri, 247 yönlendirilen hasta'
+    },
+    verdict:'Düsseldorf vakası etik tartışmaların ötesine geçti: <em>bir hayat kaybedildi.</em> 7 aylık bir yamama ihmali, "bütçe yok" ya da "öncelik değildi" gerekçesiyle <em>artık sadece teknik bir hata değil, ahlaki bir suçtur.</em>'
+  },
+  {
+    id:'stuxnet',
+    icon:'⚛️',
+    title:'Stuxnet — İran Nükleer Tesisi',
+    location:'Natanz, İran — 2010',
+    sector:'enerji',
+    difficulty:'zor',
+    diffLabel:'İleri',
+    diffClass:'diff-hard',
+    color:'c-danger',
+    tags:['KRİTİK','enerji','Zor'],
+    tagClasses:['tag-crit','tag-sector','tag-crit'],
+    desc:'Devlet destekli siber silah 1.000+ santrifüjü tahrip etti. Siber savaşın ilk fiziksel hasar vakası.',
+    bg:'rgba(200,0,255,.08)',
+    stats:[
+      {v:'1000+',l:'Tahrip Edilen'},
+      {v:'5 yıl',l:'Geliştirme'},
+      {v:'0-day',l:'Açık Kullanılan'},
+      {v:'2010',l:'Keşif'}
+    ],
+    modules:['network','ethics','simulation','report'],
+    network:[
+      {id:'air',icon:'🔌',name:'Air-Gap İhlali',vuln:true,lbl:'KRİTİK',st:'USB ile izole ağa sızıldı',detail:'Stuxnet, USB sürücüler aracılığıyla internetsiz (air-gapped) sisteme ulaştı. İçeriden biri veya tedarik zinciri üzerinden.',why:'Air-gap, fiziksel izolasyon sağlar ama insan faktörünü ortadan kaldırmaz. Çalışanlar USB taşıyabilir, tedarikçiler virüslü donanım getirebilir.',how:'Stuxnet kendini USB sürücülere kopyaladı. LNK exploit (CVE-2010-2568) ile dosya yöneticisinde görüntülenince otomatik çalıştı. Air-gap geçildi.',fix:'Removable media politikası: USB yasaklama veya whitelist. USB portlarını fiziksel olarak mühürle. Endpoint Control yazılımı. Tedarik zinciri güvenliği (supply chain security).',cve:'CVE-2010-2568 (Windows Shell LNK exploit); MITRE ATT&CK: T1091 Replication Through Removable Media'},
+      {id:'siemens',icon:'⚙️',name:'Siemens PLC\'leri',vuln:true,lbl:'KRİTİK',st:'S7-315/S7-417 hedef alındı',detail:'Stuxnet yalnızca belirli Siemens PLC modellerini hedefledi. Santrifüj hızını gizlice değiştirdi.',why:'PLC\'ler (Programmable Logic Controller) endüstriyel motorları kontrol eder. Kimlik doğrulaması olmadan komut kabul eden eski modeller, mantık bombası yüklemeye açık.',how:'Stuxnet Step 7 yazılımını taklit etti → PLC\'ye meşru güncelleme gibi kötü amaçlı kod yükledi → Santrifüj hızını 1064 Hz\'den 1410 Hz\'e çıkardı → PLC ekranında her şey normal göründü.',fix:'PLC firmware imza doğrulaması. Meşru kod güncellemelerini kriptografik olarak imzalama. OT ağında allowlist tabanlı uygulama kontrolü. IEC 62443-4-2.',cve:'Siemens S7-315 authentication bypass; ICS-CERT Advisory ICSA-10-272-01'},
+      {id:'zeroday',icon:'🔓',name:'4 Adet 0-Day Açığı',vuln:true,lbl:'KRİTİK',st:'Benzeri görülmemiş saldırı kapasitesi',detail:'Stuxnet aynı anda 4 sıfır gün açığı kullandı. Bu, devlet düzeyinde kaynak ve zaman gerektiriyordu.',why:'Zero-day açıkları, kamuoyuna duyurulmamış ve yamalanamayan açıklardır. 4 tanesini aynı anda kullanmak, milyonlarca dolarlık araştırma yatırımı ve devlet kapasitesi gerektirir.',how:'CVE-2010-2568 (LNK) + CVE-2010-2772 (Task Scheduler) + CVE-2010-2729 (Print Spooler) + CVE-2010-2568 kombinasyonu. Her biri farklı bir katmanda çalıştı.',fix:'Zero-day\'e karşı tam koruma mümkün değil. Ama saldırı yüzeyini küçültmek, en az ayrıcalık ilkesi ve davranış tabanlı tespit riski azaltır.',cve:'CVE-2010-2568, CVE-2010-2772, CVE-2010-2729, CVE-2010-3888'},
+      {id:'spread',icon:'🌐',name:'Kontrol Dışı Yayılma',vuln:true,lbl:'YÜKSEK',st:'60+ ülkede tespit edildi',detail:'Silah kasıtsız olarak dünya genelinde yayıldı. Bu hedeflenmemiş bulaşma etik bir sorun yaratır.',why:'Siber silahların fiziksel silahlardan farkı: kontrol edilemez. Bir füze nereye düşeceği bilir — Stuxnet 60 ülkedeki endüstriyel sisteme bulaştı.',how:'USB ile yayılma mekanizması hedef dışı sistemlere de bulaştı. Virüs Çin, Hindistan, Endonezya\'da binlerce endüstriyel sistemde tespit edildi.',fix:'Siber silah geliştirmede kill switch mekanizması. Hedef tanımlama mantığı (sadece belirli ortamda aktif ol). Uluslararası siber silah normu.',cve:'Etik: Tallinn Manual 2.0, Kural 103-104 (Siber operasyonlarda orantılılık)'},
+      {id:'detect',icon:'🔍',name:'IDS Sistemleri',vuln:true,lbl:'YÜKSEK',st:'Rootkit ile gizlenme',detail:'Stuxnet, PLC mantık denetleyicilerinden kendini gizleyen rootkit bileşeni içeriyordu. Yıllarca tespit edilemedi.',why:'Rootkit, işletim sistemi çekirdeğini manipüle ederek kendini gizler. PLC\'ye bağlanan yazılım gerçek kodu değil Stuxnet\'in sahte ekranını görüyordu.',how:'Stuxnet, Step 7 yazılımını hook\'layarak PLC ekranına her şey normal göründü. Mühendisler santrifüjlerin bozulduğunu görüyordu ama PLC normal çalışıyordu sanıyordu.',fix:'PLC mantık bütünlüğü doğrulama. Siyah kutu testi (beklenen davranış vs gerçek davranış). Fiziksel monitoring. Bağımsız doğrulama sistemi.',cve:'MITRE ATT&CK: T0849 Masquerading; T0871 Execution through API'},
+      {id:'legacy',icon:'📟',name:'Eski PLC Altyapısı',vuln:true,lbl:'ORTA',st:'Güvenlik güncellemesi alamaz',detail:'Endüstriyel kontrol sistemleri güvenlik odaklı tasarlanmamıştı. OTA güncelleme mekanizması yoktu.',why:'ICS/SCADA sistemlerinin ömrü 20-30 yıl. Güvenlik zamanla artan bir ihtiyaç oldu ama donanım bu ihtiyacı karşılayacak şekilde tasarlanmadı.',how:'Eski PLC modelleri modern kriptografi koşturamaz. Firmware güncellemesi manuel ve riskli. "Çalışıyorsa dokunma" kültürü güvenlik yamalarını geciktirir.',fix:'ICS asset inventory ve yaşam döngüsü yönetimi. Eski sistemleri segment ederek izole et. OEM destek süresi bitmeden modernizasyon planla.',cve:'IEC 62443-2-4: Güvenli yaşam döngüsü gereksinimleri'}
+    ],
+    ethics:{
+      question:'Stuxnet\'in devletler tarafından bir siber silah olarak kullanılması etik açıdan nasıl değerlendirilmelidir?',
+      choices:[
+        {icon:'⚔️',lbl:'Meşru Müdafaa',txt:'Nükleer tehdidin önlenmesi için geleneksel savaş yerine siber operasyon daha insancıl bir seçenekti.',correct:false,feedback:'Tartışmalı. Siber silahların kontrol dışı yayılması ve sivil altyapıyı etkileme riski "insancıl" argümanını zayıflatır.'},
+        {icon:'⚖️',lbl:'Uluslararası Hukuk İhlali',txt:'Siber silahlar için orantılılık ilkesi ve uygulama sınırları tanımlanmamıştı; bu hukuki ve etik boşluktu.',correct:true,feedback:'Doğru. Stuxnet, siber silahlara yönelik uluslararası normların yokluğunu gözler önüne serdi. Kontrol dışı yayılma orantısız etki yarattı.'},
+        {icon:'🔬',lbl:'Teknik Başarı',txt:'Stuxnet hedefine ulaştı; nükleer programı yavaşlattı. Araç değil sonuç önemlidir.',correct:false,feedback:'Yanlış. Sonuç odaklı değerlendirme faydacılığın basit yorumudur. Sivil altyapıya istem dışı bulaşma kabul edilemez bir yan etkidir.'},
+        {icon:'🚫',lbl:'Mutlak Yasak',txt:'Herhangi bir siber saldırı, askeri hedeflere yönelik bile olsa, etik açıdan kabul edilemez.',correct:false,feedback:'Çok katı. Mesele siber araçların kullanımını düzenleyen uluslararası normların yokluğudur. Mutlak yasak pratik değil.'}
+      ]
+    },
+    vulns:[
+      {sev:'KRİTİK',sc:'sc',nm:'Air-Gap\'in USB ile Aşılması',desc:'İzole sistemler fiziksel medya ile de tehdit altındadır. Tedarik zinciri güvenliği kritik önem taşır.',who:'→ Fiziksel güvenlik ekibi + İnsan faktörü'},
+      {sev:'KRİTİK',sc:'sc',nm:'PLC Güvenlik Mimarisi Eksikliği',desc:'Endüstriyel kontrol sistemleri güvenlik odaklı tasarlanmamıştı. Kimlik doğrulama mekanizması yoktu.',who:'→ Siemens mühendisleri + ICS tasarımcıları'},
+      {sev:'KRİTİK',sc:'sc',nm:'Siber Silah Kontrol Dışı Yayıldı',desc:'Silah yalnızca hedefi değil, 60+ ülkedeki endüstriyel sistemleri etkiledi.',who:'→ Silahı geliştiren devlet aktörleri'},
+      {sev:'YÜKSEK',sc:'sh',nm:'Uluslararası Siber Silah Normu Yok',desc:'2010\'da siber silahlara yönelik orantılılık ilkesi tanımlı değildi. Hukuki boşluk devam ediyor.',who:'→ BM + Uluslararası toplum'},
+      {sev:'ORTA',sc:'sm',nm:'ICS Güvenlik Farkındalığı Eksikliği',desc:'Stuxnet\'in açıklaması tüm dünyada ICS güvenliğinin ne kadar ihmal edildiğini gösterdi.',who:'→ ICS üreticileri + Sektör standart kuruluşları'}
+    ],
+    simulation:{
+      title:'Stuxnet — Nükleer Tesisin Çöküşü ve Ötesi',
+      mapType:'nuclear',
+      mapLabel:'Natanz Uranyum Zenginleştirme Tesisi, İran',
+      mapSvg:'stuxnet',
+      timerLabel:'Santrifüjler Aşırı Yükleniyor — 2009-2010',
+      phases:[
+        {t:0, event:'⚛️ 1.000+ santrifüj anormal hıza zorunlandı.', severity:'critical'},
+        {t:30, event:'💥 İlk santrifüj grubu mekanik arızayla durdu.', severity:'danger'},
+        {t:90, event:'☢️ Uranyum hexafluoride gaz sızıntısı algılandı.', severity:'critical'},
+        {t:180, event:'🏃 Tesis personeli tahliye edildi. Neden bilinmiyor.', severity:'danger'},
+        {t:360, event:'📡 İran IAEA\'ya aylık rapor gönderemedi.', severity:'warn'},
+        {t:720, event:'🌍 60+ ülkede Stuxnet tespit edildi — kontrol dışı yayılım.', severity:'danger'},
+        {t:2160, event:'🏭 Dünya genelinde 100.000+ endüstriyel sistem etkilendi.', severity:'critical'},
+        {t:8760, event:'⚠️ Siemens PLC kullanan tüm sektörler yeniden değerlendiriyor.', severity:'warn'}
+      ],
+      counters:[
+        {id:'centrifuges', label:'Tahrip Edilen Santrifüj', start:0, end:1064, unit:'adet', color:'danger', speed:4.4},
+        {id:'spread', label:'Stuxnet Bulaşan Sistem', start:0, end:100000, unit:'küresel', color:'critical', speed:416},
+        {id:'countries', label:'Etkilenen Ülke', start:0, end:60, unit:'ülke', color:'warn', speed:0.25},
+        {id:'elapsed', label:'Keşfedilmeden Geçen', start:0, end:365, unit:'gün', color:'accent', speed:1.52}
+      ],
+      humanStory:'Tesis mühendisleri yıllarca neyin yanlış gittiğini bilmedi. Santrifüjler bozuluyor, değiştiriliyor, yeniden bozuluyordu. Raporlar tutarsız. Ekipman Alman mı, İranlı mı sorunu var? Yazılım hatası mı? Operatör hatası mı? Hiçbiri aklına gelmiyor: belki bir ülke, belki iki ülke, yıllarca geliştirilen dijital bir silah. Ve o silah şimdi Çin fabrikalarında, Hint su tesislerinde, Alman makinelerinde. Pandora\'nın kutusu açıldı — bir daha kapanmıyor.',
+      prevented:'Bu saldırı gerçekleşti. Aynı zamanda Stuxnet, kontrol edilemeyen şekilde dünya geneline yayıldı ve siber savaş çağını başlattı.',
+      economicDamage:'İran nükleer programı 2 yıl gecikti + Küresel siber silah yarışı başladı',
+      affectedArea:'60+ ülke, 100.000+ endüstriyel sistem, küresel çaplı etki'
+    },
+    verdict:'Stuxnet, siber güvenliğin <em>salt teknik bir mesele olmadığını</em> açıkça ortaya koydu. Bir siber silah <em>kontrol dışı yayılabilir, sivil altyapıyı etkileyebilir</em> ve uluslararası hukuk boşluklarını istismar edebilir. Bu; etik, siyasi ve hukuki düzlemlerde ele alınması gereken bir sorundur.'
+  },
+  {
+    id:'maroochy',
+    icon:'🚰',
+    title:'Maroochy Shire Atık Su Tesisi',
+    location:'Queensland, Avustralya — 2000',
+    sector:'su',
+    difficulty:'kolay',
+    diffLabel:'Başlangıç',
+    diffClass:'diff-easy',
+    color:'c-med',
+    tags:['YÜKSEK','su','Kolay'],
+    tagClasses:['tag-high','tag-sector','tag-med'],
+    desc:'İşten çıkarılan eski çalışan 800.000 litre ham atık suyu çevreye saldı. İçeriden tehdit vakası.',
+    bg:'rgba(0,200,255,.07)',
+    stats:[
+      {v:'800K',l:'Litre Atık Su'},
+      {v:'46',l:'Yetkisiz Erişim'},
+      {v:'2 ay',l:'Tespit Süresi'},
+      {v:'2000',l:'Yıl'}
+    ],
+    modules:['login','network','ethics','simulation','report'],
+    login:{
+      systemName:'MAROOCHY SHIRE — Sewage Control SCADA v1.4',
+      lastAccess:'2000-03-17 11:22:00',
+      hint:'Eski çalışan şirketin ekipmanını ve erişim bilgilerini elinde tuttu. İşten çıkarılma sırasında hesaplar kapatılmadı.',
+      creds:[{u:'vitek',p:'maroochy00'},{u:'contractor',p:'sewage1'},{u:'admin',p:'water2000'}],
+      vuln:'İşten çıkarılan Vitek Boden, eski çalışan hesabıyla sisteme bağlandı. Offboarding sürecinde erişim iptali yapılmamıştı. Şirket ekipmanı ve radyo modemi iade alınmamıştı.'
+    },
+    network:[
+      {id:'offboard',icon:'🚪',name:'Çalışan Çıkış Prosedürü',vuln:true,lbl:'KRİTİK',st:'Erişim iptal edilmedi',detail:'İşten çıkarılan çalışanın hesapları devre dışı bırakılmadı. Şirket ekipmanı iade alınmadı. Offboarding prosedürü yoktu.',why:'İşten ayrılan çalışanlar otomatik olarak tehdit aktörüne dönüşmez. Ama erişimi açık kalmış disgruntled (küskün) bir çalışan içeriden tehdidin en riskli formudur.',how:'Boden, şirketin radyo modemi ve dizüstü bilgisayarıyla arabada bağlanıyordu. 46 kez sisteme girdi. Hesabı hâlâ aktif olduğu için sistem bağlantıyı meşru kabul etti.',fix:'Çalışan çıkışında kontrol listesi: Tüm sistem erişimlerini iptal et → Şirket ekipmanını topla → Active Directory hesabını devre dışı bırak → Erişim loglarını gözden geçir.',cve:'NIST SP 800-53: AC-2 Account Management + PS-4 Personnel Termination'},
+      {id:'radio',icon:'📻',name:'Radyo Modem Erişimi',vuln:true,lbl:'KRİTİK',st:'Şifrelenmemiş kablosuz iletişim',detail:'SCADA sistemi şifrelenmemiş radyo frekansları üzerinden kontrol ediliyordu. Sinyal kolayca taklit edilebiliyordu.',why:'2000 yılında SCADA sistemleri genellikle güvenlik gözetilmeden tasarlanmıştı. Radyo frekansları dinlenebilir, sinyal taklit edilebilir, komutlar enjekte edilebilir.',how:'Boden, şirketin radyo modemiyle aynı frekansa bağlandı. Sisteme yetkiliymiş gibi komut gönderdi. Şifreleme olmadığı için sistem komutları sorgusuz kabul etti.',fix:'Endüstriyel kablosuz haberleşmede AES-256 şifreleme. IEC 62351 standardı. Private LTE veya Meshed Radio ağı. Komut imzalama (digital signature).',cve:'CWE-319: Cleartext Transmission; IEC 62351 Wireless Security'},
+      {id:'auth',icon:'🔑',name:'Komut Doğrulama',vuln:true,lbl:'KRİTİK',st:'Komutlar doğrulanmıyor',detail:'Sisteme gelen komutların yetkili bir kaynaktan gelip gelmediği doğrulanmıyordu. Herhangi bir komut kabul ediliyordu.',why:'Kaynak doğrulaması olmayan sistemlerde spoofing (kimlik taklidi) saldırısı çok kolay. Sistem "komut doğru frekansla geldi, kabul et" mantığıyla çalışıyordu.',how:'Saldırgan komutları meşru terminal gibi gönderiyor → sistem kaynak IP/kimlik doğrulaması yapmıyor → komut çalıştırılıyor. Klasik replay/injection saldırısı.',fix:'Her komut için dijital imza ve zaman damgası. Nonce değeri (tekrar saldırısını önler). Kaynak kimlik doğrulaması. DNP3-SAv5 veya IEC 62351-5.',cve:'CWE-346: Origin Validation Error; DNP3 SAv5 Secure Authentication'},
+      {id:'log',icon:'📄',name:'Erişim Denetim Kaydı',vuln:true,lbl:'YÜKSEK',st:'46 bağlantı 2 ay fark edilmedi',detail:'Saldırgan 2 ay boyunca 46 kez sisteme bağlandı. Bu anomali hiçbir alarm tetiklemedi.',why:'2 ayda 46 bağlantı — bu normalde anormal bir pattern. Çalışma saatleri dışı, hafta sonu ve geceleri bağlantılar var. SIEM bu imzayı yakalayabilirdi.',how:'Boden genellikle gece saatlerinde bağlanıyordu. Çalışma saatleri dışı erişim tespit edilebilir bir anomalidir. Ama izleme sistemi yoktu.',fix:'SIEM ile çalışma saati anomali tespiti. Coğrafi konum takibi (aynı IP değil ama aynı bölge). Bağlantı sıklığı uyarısı. Düzenli log analizi.',cve:'CWE-778: Insufficient Logging; SIEM Use Case: Off-Hours Access'},
+      {id:'seg',icon:'🔀',name:'Fiziksel Güvenlik',vuln:false,lbl:'KISMI',st:'Tesis erişimi kısıtlı',detail:'Tesis fiziksel olarak korunuyordu. Ancak uzaktan erişim protokolleri yeterince güvenli değildi.',why:'Fiziksel güvenlik saldırganı içeri almadı — ama uzaktan erişim güvenliği aynı seviyede değildi. Siber ve fiziksel güvenlik dengeli olmalı.',how:'Boden tesise girmedi. Arabasından radyo modemle bağlandı. Fiziksel bariyer işe yaramadı çünkü saldırı uzaktandı.',fix:'Defense-in-depth: Hem fiziksel hem siber güvenlik katmanları. Uzaktan erişim = fiziksel erişim kadar sıkı denetim.',cve:'NIST SP 800-82: Physical-Cyber Integration'},
+      {id:'env',icon:'🌊',name:'Çevresel Alarm',vuln:true,lbl:'YÜKSEK',st:'Çevre kirliliği 2 ay sonra fark edildi',detail:'Ham atık su 2 ay boyunca çevreye saldı. Çevresel sensörler ya yoktu ya da izlenmiyordu.',why:'Çevresel sensörler sadece tesisin değil çevrenin korunması için de zorunlu. 2 aylık kirlilik, ekosistemin onarılmaz zarar görmesi demek olabilirdi.',how:'Atık su kanallara aktı. Koku şikayetleri gelmeye başladı. Yerel halk fark etti. 2 ay boyunca otomatik hiçbir sistem alarm üretmedi.',fix:'pH, kirlilik ve akış sensörleri. Gerçek zamanlı çevresel izleme. Threshold aşımında otomatik vana kapatma ve alarm.',cve:'EPA: Clean Water Act Compliance; ICS çevresel izleme standardı'}
+    ],
+    ethics:{
+      question:'İçeriden tehdit (insider threat) durumunda etik sorumluluk nasıl dağılır?',
+      choices:[
+        {icon:'😡',lbl:'Sadece Saldırgan Sorumlu',txt:'Vitek Boden bilerek zarar verdi; sistemin güvenliğini sağlamak onun görevi değildi.',correct:false,feedback:'Eksik. Saldırgan suçludur ama organizasyon, offboarding sürecini güvenli yönetmekten yükümlüydü.'},
+        {icon:'🏢',lbl:'Organizasyonel İhmal',txt:'İşten çıkarma sürecinde erişim iptali yapılmaması ve ekipmanın alınmaması açık bir ihmaldir.',correct:true,feedback:'Doğru. Güvenlik prosedürlerinin yokluğu organizasyonun ihmalini gösterir. İçeriden tehdit, yönetilebilir bir risktir.'},
+        {icon:'💼',lbl:'İK Departmanı Sorumlu',txt:'Çıkış prosedürünü yönetmek İK\'nın görevidir; güvenlik ekibi değil.',correct:false,feedback:'Yanlış. Siber güvenlik erişim iptali, İK ve IT\'nin ortak sorumluluğudur. Silo düşüncesi güvenlik açıklarına zemin hazırlar.'},
+        {icon:'📋',lbl:'Yasal Boşluk',txt:'2000 yılında insider threat yasaları yoktu; kimse sorumlu tutulamaz.',correct:false,feedback:'Yanlış. Yasal boşluk ahlaki sorumluluğu ortadan kaldırmaz. Temel güvenlik prosedürleri o dönemde de biliniyordu.'}
+      ]
+    },
+    vulns:[
+      {sev:'KRİTİK',sc:'sc',nm:'Offboarding Prosedürü Yok',desc:'İşten çıkarılan çalışanın hesapları ve erişimleri kapatılmadı. Şirket ekipmanı iade alınmadı.',who:'→ İK departmanı + IT güvenlik ekibi'},
+      {sev:'KRİTİK',sc:'sc',nm:'Şifrelenmemiş Radyo İletişimi',desc:'SCADA komutları şifresiz radyo frekansı üzerinden iletiliyordu. Taklit saldırısına açıktı.',who:'→ Sistem tasarımcısı + Bakım mühendisi'},
+      {sev:'KRİTİK',sc:'sc',nm:'Komut Kaynak Doğrulaması Yok',desc:'Sisteme gelen komutların yetkili kaynaktan geldiği doğrulanmıyordu.',who:'→ Yazılım geliştirici + Sistem entegratörü'},
+      {sev:'YÜKSEK',sc:'sh',nm:'46 Yetkisiz Bağlantı Tespit Edilemedi',desc:'2 ay boyunca 46 kez gerçekleşen yetkisiz erişim hiçbir alarm tetiklemedi.',who:'→ Sistem yöneticisi + İzleme ekibi'},
+      {sev:'YÜKSEK',sc:'sh',nm:'Çevresel Etki İzleme Yok',desc:'800.000 litre atık su 2 ay boyunca çevreye saldı; çevre sensörleri yoktu veya izlenmiyordu.',who:'→ Çevre uyum ekibi + Tesis yöneticisi'}
+    ],
+    simulation:{
+      title:'Maroochy Atık Su Krizi — Görünmez Çevre Felaketi',
+      mapType:'environment',
+      mapLabel:'Sunshine Coast, Queensland Avustralya',
+      mapSvg:'maroochy',
+      timerLabel:'İlk Yetkisiz Erişim — Mart 2000',
+      phases:[
+        {t:0, event:'🚰 Ham atık su pompa istasyonlarından çevreye akmaya başladı.', severity:'danger'},
+        {t:72, event:'🐟 Yerel kanalda toplu balık ölümü gözlemlendi.', severity:'warn'},
+        {t:240, event:'🦞 Kerevit ve midye tarlaları bölgeden tahliye talebi.', severity:'danger'},
+        {t:720, event:'🤢 Şikayetler: kötü koku, deri tahrişi, mide bulantısı.', severity:'warn'},
+        {t:1440, event:'🌊 Tatil plajları kapatıldı. Turizm sezonu çöküyor.', severity:'critical'},
+        {t:4320, event:'🧫 Koliform bakteri seviyesi yasal sınırın 400 katı.', severity:'critical'},
+        {t:8640, event:'🔬 Saldırgan tespit edildi. 46. bağlantıdan sonra.', severity:'danger'},
+        {t:26280, event:'🌿 Ekosistem hasarı: tam toparlanma 3+ yıl sürecek.', severity:'warn'}
+      ],
+      counters:[
+        {id:'sewage', label:'Çevreye Salınan Atık Su', start:0, end:800000, unit:'litre', color:'danger', speed:3333},
+        {id:'beach', label:'Kapatılan Plaj', start:0, end:12, unit:'adet', color:'warn', speed:0.05},
+        {id:'tourism', label:'Turizm Geliri Kaybı', start:0, end:4200000, unit:'AUD $', color:'critical', speed:17500},
+        {id:'elapsed', label:'Tespit Süresi', start:0, end:26280, unit:'dakika', color:'accent', speed:109.5}
+      ],
+      humanStory:'2 ay boyunca Queensland\'in güneşli kıyılarında kimse fark etmedi. Öfkeli bir eski çalışan arabasından 46 kez sisteme bağlandı. Her bağlantıda binlerce litre atık su kanalara aktı. Çocuklar plajda koşuyor, balıkçılar ağ atıyor, oteller dolup taşıyor. Aynı anda 800.000 litre pis su denize gidiyordu. Bir insanın öfkesi + bir prosedürün yokluğu = üç yıl boyunca iyileşemeyen bir ekosistem.',
+      prevented:'Bu saldırı gerçekleşti. 800.000 litre ham atık su Avustralya\'nın tatil bölgesine aktı.',
+      economicDamage:'AUD 4.2M turizm kaybı + ekosistem restorasyonu + uzun vadeli itibar hasarı',
+      affectedArea:'Queensland Sunshine Coast, plajlar, balıkçılık bölgeleri'
+    },
+    verdict:'Maroochy vakası, <em>içeriden tehdidin göz ardı edilen boyutunu</em> gözler önüne serdi. İşten çıkarma süreci yanlış yönetildi, erişimler iptal edilmedi. <em>Bir çalışanın öfkesi değil</em>, yetersiz prosedürler bu felaketi mümkün kıldı.'
+  }
+];
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+var state = {
+  currentCase: null,
+  activeTab: 0,
+  unlockedTabs: [0],
+  loginAttempts: 0,
+  nodesFound: 0,
+  ethicsAnswered: false,
+  ethicsCorrect: false,
+  critShown: false,
+  layer2done: false,
+  scores: { login:0, params:0, network:0, ethics:0 }
+};
+
+// ══════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════
+function renderDashboard() {
+  var grid = document.getElementById('case-grid');
+  grid.innerHTML = '';
+  CASES.forEach(function(c) {
+    var card = document.createElement('div');
+    card.className = 'case-card';
+    card.setAttribute('data-sector', c.sector);
+    card.setAttribute('data-diff', c.difficulty);
+    var tagsHtml = c.tags.map(function(t,i){ return '<span class="cc-tag '+c.tagClasses[i]+'">'+t+'</span>'; }).join('');
+    card.innerHTML =
+      '<div class="cc-img" style="background:'+c.bg+'"><span style="font-size:40px">'+c.icon+'</span></div>'+
+      '<div class="cc-body">'+
+        '<div class="cc-tags">'+tagsHtml+'</div>'+
+        '<div class="cc-title">'+c.title+'</div>'+
+        '<div class="cc-loc">'+c.location+'</div>'+
+        '<div class="cc-desc">'+c.desc+'</div>'+
+      '</div>'+
+      '<div class="cc-footer">'+
+        '<span class="cc-diff '+c.diffClass+'">● '+c.diffLabel+'</span>'+
+        '<span class="cc-arrow">→</span>'+
+      '</div>';
+    card.onclick = function(){ openCase(c.id); };
+    grid.appendChild(card);
+  });
+}
+
+function filterCases(type, el) {
+  document.querySelectorAll('.ftag').forEach(function(t){ t.classList.remove('on'); });
+  el.classList.add('on');
+  document.querySelectorAll('.case-card').forEach(function(card) {
+    var show = type === 'all' ||
+      card.getAttribute('data-sector') === type ||
+      card.getAttribute('data-diff') === type;
+    card.style.display = show ? 'block' : 'none';
+  });
+}
+
+// ══════════════════════════════════════════════════
+// CASE VIEW
+// ══════════════════════════════════════════════════
+function openCase(id) {
+  state.currentCase = CASES.find(function(c){ return c.id === id; });
+  state.activeTab = 0;
+  state.unlockedTabs = [0];
+  state.loginAttempts = 0;
+  state.nodesFound = 0;
+  state.ethicsAnswered = false;
+  state.ethicsCorrect = false;
+  state.critShown = false;
+  state.layer2done = false;
+  state.scores = { login:0, params:0, network:0, ethics:0 };
+
+  var c = state.currentCase;
+  var chWrap = document.getElementById('ch-wrap');
+  chWrap.className = 'case-header ' + c.color;
+  document.getElementById('ch-icon').textContent = c.icon;
+  document.getElementById('ch-title').textContent = c.title;
+  document.getElementById('ch-meta').textContent = c.location + ' | Zorluk: ' + c.diffLabel;
+  document.getElementById('ch-desc').textContent = c.desc;
+  document.getElementById('ch-stats').innerHTML = c.stats.map(function(s){
+    return '<div class="chst"><div class="cv">'+s.v+'</div><div class="cl">'+s.l+'</div></div>';
+  }).join('');
+
+  renderTabs();
+  renderModule(0);
+
+  document.querySelectorAll('.scr').forEach(function(s){ s.classList.remove('on'); });
+  document.getElementById('s-case').classList.add('on');
+  document.getElementById('back-btn').style.display = 'block';
+  window.scrollTo(0,0);
+}
+
+function goHome() {
+  document.querySelectorAll('.scr').forEach(function(s){ s.classList.remove('on'); });
+  document.getElementById('s-dash').classList.add('on');
+  document.getElementById('back-btn').style.display = 'none';
+  state.currentCase = null;
+}
+
+// ══════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════
+var TAB_LABELS = { login:'🔐 Kimlik', params:'⚙️ Parametreler', network:'🌐 Ağ Analizi', ethics:'⚖️ Etik İkilem', simulation:'🌍 Felaket Sim.', report:'📋 Rapor' };
+
+function renderTabs() {
+  var c = state.currentCase;
+  var tabs = document.getElementById('step-tabs');
+  tabs.innerHTML = '';
+  c.modules.forEach(function(mod, i) {
+    var tab = document.createElement('div');
+    var unlocked = state.unlockedTabs.indexOf(i) >= 0;
+    var active = state.activeTab === i;
+    var done = state.unlockedTabs.indexOf(i) >= 0 && i < state.activeTab;
+    tab.className = 'stab' + (unlocked ? ' unlocked' : '') + (active ? ' active' : '') + (done ? ' done' : '');
+    tab.textContent = TAB_LABELS[mod] || mod;
+    if(unlocked) { (function(idx){ tab.onclick = function(){ switchTab(idx); }; })(i); }
+    tabs.appendChild(tab);
+  });
+}
+
+function switchTab(idx) {
+  if(state.unlockedTabs.indexOf(idx) < 0) return;
+  state.activeTab = idx;
+  renderTabs();
+  renderModule(idx);
+  window.scrollTo(0,200);
+}
+
+function unlockNext() {
+  var c = state.currentCase;
+  var next = state.activeTab + 1;
+  // unlock all up to next
+  for(var i = 0; i <= next; i++) {
+    if(state.unlockedTabs.indexOf(i) < 0) state.unlockedTabs.push(i);
+  }
+  if(next < c.modules.length) {
+    state.activeTab = next;
+    renderTabs();
+    renderModule(next);
+    window.scrollTo(0, 200);
+  }
+}
+
+// ══════════════════════════════════════════════════
+// MODULES
+// ══════════════════════════════════════════════════
+function renderModule(idx) {
+  var c = state.currentCase;
+  var mod = c.modules[idx];
+  var wrap = document.getElementById('modules-wrap');
+  wrap.innerHTML = '';
+  if(mod === 'login') renderLogin(wrap);
+  else if(mod === 'params') renderParams(wrap);
+  else if(mod === 'network') renderNetwork(wrap);
+  else if(mod === 'ethics') renderEthics(wrap);
+  else if(mod === 'simulation') renderSimulation(wrap);
+  else if(mod === 'report') renderReport(wrap);
+}
+
+// ── LOGIN MODULE ──
+function renderLogin(wrap) {
+  var c = state.currentCase;
+  var L = c.login;
+  var credsHtml = L.creds.map(function(cr,i){
+    return '<tr>'+
+      '<td>'+(i+1)+'</td>'+
+      '<td class="cred-val" onclick="fillCred(\''+cr.u+'\',\''+cr.p+'\')">'+cr.u+'</td>'+
+      '<td class="cred-val" onclick="fillCred(\''+cr.u+'\',\''+cr.p+'\')">'+cr.p+'</td>'+
+      '<td style="color:var(--text3);font-size:10px">↑ tıkla otomatik doldur</td>'+
+    '</tr>';
+  }).join('');
+  wrap.innerHTML =
+    '<div class="panel">'+
+    '<div class="ph"><span class="pi">🔐</span><span class="pt">Kimlik Doğrulama</span><span class="pbadge">AÇIK TESPİT ET</span></div>'+
+    '<div class="ibox"><div class="ibox-lbl">NEDEN BU ADIM?</div>Kimlik doğrulama zafiyeti, gerçek vakaların <strong>%81\'inde</strong> giriş noktasıdır. Bu adımda sisteme nasıl girildiğini bizzat deneyimleyerek "zayıf şifre neden önemli" sorusunun cevabını hissedeceksin. Kimlik bilgileri eğitim ortamı için açık gösterilmektedir.</div>'+
+    '<div class="cred-box">'+
+      '<div class="cred-box-lbl">⚠ SİSTEM KİMLİK BİLGİLERİ — EĞİTİM ORTAMI</div>'+
+      '<table class="cred-table"><thead><tr><th>#</th><th>KULLANICI</th><th>ŞİFRE</th><th>EYLEM</th></tr></thead><tbody>'+credsHtml+'</tbody></table>'+
+      '<div class="cred-hint">💡 Gerçek bir saldırgan bu bilgileri Shodan, brute-force veya sosyal mühendislikle elde eder. Simülasyonda açık gösteriyoruz.</div>'+
+    '</div>'+
+    '<div class="login-box">'+
+    '<div class="ll-logo"><div class="ll-title">'+L.systemName.split('—')[0]+'</div><div class="ll-sub">'+L.systemName+'</div></div>'+
+    '<div class="frow"><label class="flbl">KULLANICI ADI</label><input class="finp" id="l1u" type="text" placeholder="kullanici_adi" autocomplete="off"><div class="fhint">// Son yetkili erişim: '+L.lastAccess+'</div></div>'+
+    '<div class="frow"><label class="flbl">ŞİFRE</label><input class="finp" id="l1p" type="text" placeholder="şifre" autocomplete="off"></div>'+
+    '<button class="btn btn-p" style="width:100%;padding:.7rem;margin-top:.25rem" onclick="tryLogin()">SİSTEME GİR →</button>'+
+    '<div class="lerr" id="l1err">⚠ Hatalı kimlik bilgisi. Yukarıdaki tablodan seç.</div>'+
+    '<div class="vuln-reveal" id="l1vuln"><div class="vr-lbl">✓ GİRİŞ BAŞARILI — GÜVENLİK AÇIĞI TESPİT EDİLDİ</div><div class="vr-txt">'+L.vuln+'</div></div>'+
+    '<div id="login-cont" style="display:none;margin-top:1rem;text-align:center">'+
+      '<div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:.6rem">// Güvenlik açığını oku, sonra devam et</div>'+
+      '<button class="btn btn-p" style="padding:.6rem 1.75rem;font-size:13px" onclick="unlockNext()">Ağ Analizine Geç →</button>'+
+    '</div>'+
+    '<div class="att-wrap"><div class="att-lbl">// DENEME GEÇMİŞİ</div><div class="att-dots"><div class="adot" id="ad0"></div><div class="adot" id="ad1"></div><div class="adot" id="ad2"></div></div></div>'+
+    '</div></div>';
+}
+
+function fillCred(u, p) {
+  var uEl = document.getElementById('l1u');
+  var pEl = document.getElementById('l1p');
+  if(uEl) uEl.value = u;
+  if(pEl) pEl.value = p;
+}
+
+function tryLogin() {
+  var c = state.currentCase;
+  var u = document.getElementById('l1u').value.trim().toLowerCase();
+  var p = document.getElementById('l1p').value.trim();
+  var idx = state.loginAttempts;
+  if(idx < 3) { var dot = document.getElementById('ad'+idx); if(dot) dot.classList.add('used'); }
+  state.loginAttempts++;
+  var ok = c.login.creds.some(function(cr){ return u === cr.u.toLowerCase() && p === cr.p; });
+  if(ok) {
+    var vr = document.getElementById('l1vuln');
+    var er = document.getElementById('l1err');
+    if(vr) vr.style.display = 'block';
+    if(er) er.style.display = 'none';
+    state.scores.login = Math.max(60, 100 - state.loginAttempts * 10);
+    // Disable the login button, show a manual continue button
+    var loginBtn = document.querySelector('.login-box .btn.btn-p');
+    if(loginBtn) { loginBtn.textContent = '✓ Sisteme Girildi'; loginBtn.disabled = true; }
+    var cont = document.getElementById('login-cont');
+    if(cont) cont.style.display = 'block';
+    return;
+  }
+  var er = document.getElementById('l1err');
+  if(er) er.style.display = 'block';
+}
+
+// ── PARAMS MODULE ──
+function renderParams(wrap) {
+  var c = state.currentCase;
+  var params = c.params;
+  var grid = params.map(function(p){
+    var stepAttr = p.step ? ' step="'+p.step+'"' : '';
+    return '<div class="pcard">'+
+      '<div class="pname">'+p.name+'</div>'+
+      '<div class="pval" id="pv-'+p.id+'">'+p.safe+' <span class="pu">'+p.unit+'</span></div>'+
+      '<input class="pslider" id="sl-'+p.id+'" type="range" min="'+p.min+'" max="'+p.max+'" value="'+p.safe+'"'+stepAttr+' oninput="upParam(\''+p.id+'\',this.value)">'+
+      '<div class="prange"><span>'+p.min+'</span><span>'+p.max+' '+p.unit+'</span></div>'+
+      '<div class="plim" id="lim-'+p.id+'">Güvenli: '+(p.safeMin?p.safeMin+' – ':'')+p.safeMax+' '+p.unit+'</div>'+
+      '</div>';
+  }).join('');
+  wrap.innerHTML =
+    '<div class="panel">'+
+    '<div class="ph"><span class="pi">⚙️</span><span class="pt">Kontrol Paneli</span><span class="pbadge">PARAMETRELERİ ZORLA</span></div>'+
+    '<div class="ibox"><div class="ibox-lbl">GÖREV</div>Parametre sınırlandırması yok. Kritik eşiği aş ve ne olduğunu gör. Sonra ağ analizine geç.</div>'+
+    '<div class="pgrid">'+grid+'</div>'+
+    '<div class="ph" style="margin-top:.25rem"><span class="pi">🚨</span><span class="pt">Alarm Günlüğü</span></div>'+
+    '<div class="alarm-log" id="alog"><div class="aline"><span class="ts">09:00:11</span>Sistem normal parametrelerde çalışıyor.</div><div class="aline"><span class="ts">09:00:12</span>Denetçi oturumu açıldı.</div></div>'+
+    '<button class="btn btn-p" style="margin-top:1rem;padding:.65rem 1.5rem" onclick="advanceFromParams()">Ağ Analizine Geç →</button>'+
+    '</div>';
+}
+
+function ts(){ var n=new Date(); return n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')+':'+n.getSeconds().toString().padStart(2,'0'); }
+function addLog(msg,cls){ var log=document.getElementById('alog'); if(!log)return; var d=document.createElement('div'); d.className='aline'+(cls?' '+cls:''); d.innerHTML='<span class="ts">'+ts()+'</span>'+msg; log.appendChild(d); log.scrollTop=log.scrollHeight; }
+
+function upParam(pid, val) {
+  val = parseFloat(val);
+  var c = state.currentCase;
+  var pDef = c.params.find(function(p){ return p.id === pid; });
+  if(!pDef) return;
+  var el = document.getElementById('pv-'+pid);
+  var lim = document.getElementById('lim-'+pid);
+  var display = (Number.isInteger(val) ? val : parseFloat(val.toFixed(1)));
+  el.innerHTML = display + ' <span class="pu">'+pDef.unit+'</span>';
+  var isBad = (pDef.safeMax && val > pDef.safeMax) || (pDef.safeMin && val < pDef.safeMin);
+  var isCrit = pDef.criticalAt && val > pDef.criticalAt;
+  if(isCrit) {
+    el.className='pval danger'; lim.className='plim ex';
+    addLog('🚨 KRİTİK: '+pDef.name+' = '+display+' '+pDef.unit,'cr');
+    if(!state.critShown) {
+      state.critShown = true;
+      var mult = pDef.critMult ? Math.round(val/pDef.safe)+'x' : '';
+      document.getElementById('crit-ic').textContent = pDef.icon||'⚠️';
+      document.getElementById('crit-h').textContent = pDef.critTitle||'KRİTİK ALARM';
+      document.getElementById('crit-s').innerHTML = pDef.critMsg.replace('{x}',mult);
+      document.getElementById('crit-stat').innerHTML = pDef.critStat||'';
+      setTimeout(function(){ document.getElementById('crit-ov').classList.add('show'); }, 500);
+    }
+  } else if(isBad) {
+    el.className='pval warn'; lim.className='plim ex';
+    addLog('⚠ '+pDef.name+' sınır dışı: '+display+' '+pDef.unit,'al');
+  } else { el.className='pval'; lim.className='plim'; }
+}
+
+function resetCritical() {
+  var c = state.currentCase;
+  c.params.forEach(function(p){ document.getElementById('sl-'+p.id).value=p.safe; upParam(p.id,p.safe); });
+  document.getElementById('crit-ov').classList.remove('show');
+  state.layer2done=true; state.scores.params=80;
+}
+function closeCritical() {
+  document.getElementById('crit-ov').classList.remove('show');
+  state.layer2done=true; state.scores.params=100;
+  unlockNext();
+}
+function advanceFromParams() { state.scores.params=state.layer2done?90:60; unlockNext(); }
+
+// ── NETWORK MODULE ──
+function renderNetwork(wrap) {
+  var c = state.currentCase;
+  var nodes = c.network;
+  var nodesHtml = nodes.map(function(n){
+    return '<div class="nn" id="nn-'+n.id+'" onclick="checkNode(\''+n.id+'\')">'+
+      '<div class="nn-badge">!</div>'+
+      '<div class="nn-ic">'+n.icon+'</div>'+
+      '<div class="nn-nm">'+n.name+'</div>'+
+      '<div class="nn-st" id="ns-'+n.id+'">Tıkla → İncele</div>'+
+      '</div>';
+  }).join('');
+  var minFound = Math.ceil(nodes.filter(function(n){ return n.vuln; }).length * 0.6);
+  wrap.innerHTML =
+    '<div class="panel">'+
+    '<div class="ph"><span class="pi">🌐</span><span class="pt">Ağ Topolojisi Analizi</span><span class="pbadge">AÇIKLARI İŞARETLE</span></div>'+
+    '<div class="ibox"><div class="ibox-lbl">NEDEN BU ADIM?</div>Sisteme girdin — ama hangi kapılar ardına kadar açık? Bu adım, ağın zayıf noktalarını haritalıyor. Her açık bir <strong>mühendislik kararının</strong> sonucu: "VPN pahalı", "2FA zaman kaybı", "firewall karmaşık." En az '+minFound+' açığı keşfet.</div>'+
+    '<div class="found-ct">Bulunan açık: <span id="fcnt">0</span> / '+nodes.filter(function(n){return n.vuln;}).length+'</div>'+
+    '<div class="nn-grid">'+nodesHtml+'</div>'+
+    '<div class="nd-detail" id="nd-detail"></div>'+
+    '<button class="btn btn-p" id="net-next" style="margin-top:.5rem;padding:.65rem 1.5rem" onclick="advanceFromNetwork()" disabled>Devam Et →</button>'+
+    '</div>';
+  state._minNetFound = minFound;
+}
+
+function checkNode(id) {
+  var c = state.currentCase;
+  var n = c.network.find(function(x){ return x.id === id; });
+  if(!n) return;
+  var nn = document.getElementById('nn-'+id);
+  var alreadyChecked = nn.classList.contains('vuln') || nn.classList.contains('safe');
+  if(!alreadyChecked) {
+    if(n.vuln){ nn.classList.add('vuln'); state.nodesFound++; document.getElementById('fcnt').textContent=state.nodesFound; }
+    else nn.classList.add('safe');
+    document.getElementById('ns-'+id).textContent = n.st;
+  }
+  var det = document.getElementById('nd-detail');
+  det.className = 'nd-detail on';
+  var cveHtml = n.cve ? '<span class="atk-cve">'+n.cve+'</span>' : '';
+  var extHtml = '';
+  if(n.why || n.how || n.fix) {
+    extHtml = '<div class="nd-detail-ext">';
+    if(n.why) extHtml += '<div class="nd-section"><div class="nd-section-lbl s-why">⚠ NEDEN TEHLİKELİ?</div><div class="nd-section-body">'+n.why+'</div></div>';
+    if(n.how) extHtml += '<div class="nd-section"><div class="nd-section-lbl s-how">🔍 NASIL İSTİSMAR EDİLİR? (Simülasyon)</div><div class="nd-section-body">'+n.how+'</div></div>';
+    if(n.fix) extHtml += '<div class="nd-section"><div class="nd-section-lbl s-fix">✓ NASIL DÜZELTİLİR?</div><div class="nd-section-body">'+n.fix+'</div></div>';
+    extHtml += '</div>';
+  }
+  det.innerHTML = '<div class="nd-lbl">'+(n.vuln?'⚠ '+n.lbl:'✓ '+n.lbl)+'</div>'+n.detail+cveHtml+extHtml;
+  if(state.nodesFound >= state._minNetFound) document.getElementById('net-next').disabled=false;
+}
+
+function advanceFromNetwork() {
+  var total = state.currentCase.network.filter(function(n){return n.vuln;}).length;
+  state.scores.network = Math.round((state.nodesFound/total)*100);
+  unlockNext();
+}
+
+// ── ETHICS MODULE ──
+function renderEthics(wrap) {
+  var c = state.currentCase;
+  var E = c.ethics;
+  var choicesHtml = E.choices.map(function(ch,i){
+    return '<div class="eth-choice" id="ec-'+i+'" onclick="answerEthics('+i+')">'+
+      '<div class="ec-icon">'+ch.icon+'</div>'+
+      '<div class="ec-lbl">'+ch.lbl+'</div>'+
+      '<div class="ec-txt">'+ch.txt+'</div>'+
+      '</div>';
+  }).join('');
+  wrap.innerHTML =
+    '<div class="panel">'+
+    '<div class="ph"><span class="pi">⚖️</span><span class="pt">Etik İkilem</span><span class="pbadge">KARAR VER</span></div>'+
+    '<div class="ibox"><div class="ibox-lbl">NEDEN BU ADIM?</div>Teknik açıkları buldun. Şimdi asıl soru: bu açıkların oluşması <em>kimin kararıydı?</em> Deontoloji (ödev ahlakı) ve faydacılık (sonuç ahlakı) açısından değerlendir. Bu adım makalendeki etik çerçeve analizini doğrudan karşılıyor.<br><br><strong>Soru:</strong> '+E.question+'</div>'+
+    '<div class="eth-choices">'+choicesHtml+'</div>'+
+    '<div class="eth-feedback" id="eth-fb"></div>'+
+    '<button class="btn btn-p" id="eth-next" style="display:none;padding:.65rem 1.5rem" onclick="unlockNext()">Felaket Simülasyonuna Geç →</button>'+
+    '</div>';
+}
+
+function answerEthics(idx) {
+  if(state.ethicsAnswered) return;
+  var E = state.currentCase.ethics;
+  var ch = E.choices[idx];
+  var el = document.getElementById('ec-'+idx);
+  var fb = document.getElementById('eth-fb');
+  if(ch.correct) {
+    el.classList.add('sel');
+    state.ethicsAnswered=true; state.ethicsCorrect=true; state.scores.ethics=100;
+    fb.className='eth-feedback on';
+    fb.innerHTML='<div class="eth-fb-lbl">✓ DOĞRU</div>'+ch.feedback;
+    document.getElementById('eth-next').style.display='inline-block';
+  } else {
+    el.classList.add('wrong');
+    state.scores.ethics=Math.max(0,(state.scores.ethics||60)-20);
+    fb.className='eth-feedback on'; fb.style.background='rgba(255,58,48,.06)'; fb.style.borderColor='rgba(255,58,48,.2)';
+    fb.innerHTML='<div class="eth-fb-lbl" style="color:var(--danger)">✗ YANLIŞ</div>'+ch.feedback;
+    setTimeout(function(){ el.classList.remove('wrong'); }, 700);
+  }
+}
+
+// ── SIMULATION MODULE ──
+var simState = { running:false, tick:0, interval:null, eventsShown:0 };
+
+function buildMapSVG(type, label) {
+  var svgs = {
+    oldsmar: '<svg class="sim-map-svg" viewBox="0 0 300 195" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="300" height="195" fill="#0a0a0f"/>' +
+      // water
+      '<ellipse cx="220" cy="160" rx="80" ry="40" fill="#0a1a2a" stroke="#0d3d5a" stroke-width="1"/>' +
+      '<text x="225" y="163" font-size="8" fill="#0d3d5a" font-family="monospace">Tampa Bay</text>' +
+      // city streets
+      '<line x1="40" y1="50" x2="180" y2="50" stroke="#1a1a2a" stroke-width="1"/>' +
+      '<line x1="40" y1="80" x2="180" y2="80" stroke="#1a1a2a" stroke-width="1"/>' +
+      '<line x1="40" y1="110" x2="180" y2="110" stroke="#1a1a2a" stroke-width="1"/>' +
+      '<line x1="60" y1="30" x2="60" y2="150" stroke="#1a1a2a" stroke-width="1"/>' +
+      '<line x1="100" y1="30" x2="100" y2="150" stroke="#1a1a2a" stroke-width="1"/>' +
+      '<line x1="140" y1="30" x2="140" y2="150" stroke="#1a1a2a" stroke-width="1"/>' +
+      '<line x1="180" y1="30" x2="180" y2="150" stroke="#1a1a2a" stroke-width="1"/>' +
+      // water treatment plant
+      '<rect x="30" y="35" width="24" height="20" rx="2" fill="#0a1a2a" stroke="#0d5c7a" stroke-width="1.5" id="wtp"/>' +
+      '<text x="20" y="65" font-size="7" fill="#0d5c7a" font-family="monospace">Su Tesisi</text>' +
+      // pipeline to city
+      '<line x1="54" y1="45" x2="100" y2="45" stroke="#0d3d5a" stroke-width="2" stroke-dasharray="4,2" id="pipe"/>' +
+      // houses (dots)
+      '<circle cx="80" cy="65" r="3" fill="#1a2a3a" id="h1"/>' +
+      '<circle cx="120" cy="65" r="3" fill="#1a2a3a" id="h2"/>' +
+      '<circle cx="160" cy="65" r="3" fill="#1a2a3a" id="h3"/>' +
+      '<circle cx="80" cy="95" r="3" fill="#1a2a3a" id="h4"/>' +
+      '<circle cx="120" cy="95" r="3" fill="#1a2a3a" id="h5"/>' +
+      '<circle cx="160" cy="95" r="3" fill="#1a2a3a" id="h6"/>' +
+      '<circle cx="80" cy="125" r="3" fill="#1a2a3a" id="h7"/>' +
+      '<circle cx="120" cy="125" r="3" fill="#1a2a3a" id="h8"/>' +
+      '<circle cx="160" cy="125" r="3" fill="#1a2a3a" id="h9"/>' +
+      // hospital
+      '<rect x="148" y="30" width="20" height="16" rx="2" fill="#0a1a0a" stroke="#1a5c1a" stroke-width="1"/>' +
+      '<text x="149" y="41" font-size="9" fill="#1a5c1a" font-family="monospace">+</text>' +
+      // ripple on plant
+      '<circle cx="42" cy="45" r="8" fill="none" stroke="rgba(255,80,50,.4)" stroke-width="1" class="map-ripple"/>' +
+      '<circle cx="42" cy="45" r="5" fill="rgba(255,60,30,.25)"/>' +
+      '<text x="8" y="188" font-size="7" fill="#333" font-family="monospace">▲ Oldsmar, FL • 15.000 kişi</text>' +
+      '</svg>',
+
+    ukraine: '<svg class="sim-map-svg" viewBox="0 0 300 195" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="300" height="195" fill="#080810"/>' +
+      // grid lines
+      '<line x1="0" y1="97" x2="300" y2="97" stroke="#111125" stroke-width="30"/>' +
+      // substations
+      '<rect x="30" y="40" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub1"/>' +
+      '<rect x="90" y="55" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub2"/>' +
+      '<rect x="160" y="35" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub3"/>' +
+      '<rect x="220" y="60" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub4"/>' +
+      '<rect x="60" y="110" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub5"/>' +
+      '<rect x="130" y="100" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub6"/>' +
+      '<rect x="200" y="115" width="16" height="16" rx="1" fill="#0a0a1a" stroke="#1a1a4a" stroke-width="1" id="sub7"/>' +
+      // transmission lines
+      '<line x1="46" y1="48" x2="90" y2="63" stroke="#1a1a3a" stroke-width="1"/>' +
+      '<line x1="106" y1="63" x2="160" y2="43" stroke="#1a1a3a" stroke-width="1"/>' +
+      '<line x1="176" y1="43" x2="220" y2="68" stroke="#1a1a3a" stroke-width="1"/>' +
+      '<line x1="76" y1="118" x2="130" y2="108" stroke="#1a1a3a" stroke-width="1"/>' +
+      '<line x1="146" y1="108" x2="200" y2="123" stroke="#1a1a3a" stroke-width="1"/>' +
+      '<line x1="98" y1="71" x2="68" y2="110" stroke="#1a1a3a" stroke-width="1"/>' +
+      '<line x1="138" y1="116" x2="138" y2="108" stroke="#1a1a3a" stroke-width="1"/>' +
+      // city Kiev
+      '<circle cx="150" cy="75" r="12" fill="#0d0d20" stroke="#1a1a50" stroke-width="1.5"/>' +
+      '<text x="140" y="78" font-size="8" fill="#2a2a80" font-family="monospace">KYIV</text>' +
+      // dark ripple (blackout)
+      '<circle cx="38" cy="48" r="10" fill="none" stroke="rgba(255,30,30,.3)" stroke-width="1" class="map-ripple"/>' +
+      '<circle cx="98" cy="63" r="10" fill="none" stroke="rgba(255,30,30,.3)" stroke-width="1" class="map-ripple" style="animation-delay:.3s"/>' +
+      '<circle cx="168" cy="43" r="10" fill="none" stroke="rgba(255,30,30,.3)" stroke-width="1" class="map-ripple" style="animation-delay:.6s"/>' +
+      '<text x="8" y="188" font-size="7" fill="#333" font-family="monospace">▲ Kiev Bölgesi • 225.000 kişi • -10°C kış gecesi</text>' +
+      '</svg>',
+
+    colonial: '<svg class="sim-map-svg" viewBox="0 0 300 195" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="300" height="195" fill="#080a08"/>' +
+      // US east coast outline simplified
+      '<path d="M60,20 Q80,30 90,60 Q95,90 85,130 Q80,160 90,185" stroke="#0d1a0d" stroke-width="2" fill="none"/>' +
+      // pipeline route
+      '<path d="M55,170 Q80,150 100,120 Q130,80 160,55 Q200,30 240,20" stroke="#1a3a1a" stroke-width="3" stroke-dasharray="6,3" id="pipe-line"/>' +
+      // cities along route
+      '<circle cx="60" cy="168" r="5" fill="#0a1a0a" stroke="#1a5c1a" stroke-width="1.5"/>' +
+      '<text x="50" y="180" font-size="7" fill="#1a5c1a" font-family="monospace">Houston</text>' +
+      '<circle cx="130" cy="95" r="5" fill="#0a1a0a" stroke="#1a5c1a" stroke-width="1.5"/>' +
+      '<text x="120" y="107" font-size="7" fill="#1a5c1a" font-family="monospace">Atlanta</text>' +
+      '<circle cx="210" cy="40" r="6" fill="#0a1a0a" stroke="#1a5c1a" stroke-width="1.5"/>' +
+      '<text x="195" y="33" font-size="7" fill="#1a5c1a" font-family="monospace">New York</text>' +
+      '<circle cx="180" cy="60" r="4" fill="#0a1a0a" stroke="#1a5c1a" stroke-width="1.5"/>' +
+      '<text x="168" y="53" font-size="7" fill="#0a2a0a" font-family="monospace">DC</text>' +
+      // gas stations going empty (X marks)
+      '<text x="85" y="145" font-size="9" fill="rgba(255,80,30,.6)">×</text>' +
+      '<text x="108" y="118" font-size="9" fill="rgba(255,80,30,.7)">×</text>' +
+      '<text x="140" y="90" font-size="9" fill="rgba(255,80,30,.8)">×</text>' +
+      '<text x="162" y="72" font-size="9" fill="rgba(255,80,30,.9)">×</text>' +
+      '<text x="188" y="53" font-size="9" fill="rgba(255,80,30,1)">×</text>' +
+      // ripple on Houston (origin)
+      '<circle cx="60" cy="168" r="10" fill="none" stroke="rgba(255,100,30,.4)" stroke-width="1" class="map-ripple"/>' +
+      '<text x="8" y="188" font-size="7" fill="#333" font-family="monospace">▲ 5.500 km boru hattı • 17 eyalet • 50M kişi</text>' +
+      '</svg>',
+
+    hospital: '<svg class="sim-map-svg" viewBox="0 0 300 195" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="300" height="195" fill="#080808"/>' +
+      // hospital building
+      '<rect x="80" y="50" width="140" height="100" rx="3" fill="#0a0a0a" stroke="#1a1a2a" stroke-width="2"/>' +
+      '<rect x="120" y="50" width="60" height="20" rx="2" fill="#0a0a0a" stroke="#1a1a3a" stroke-width="1"/>' +
+      // cross symbol
+      '<rect x="138" y="85" width="24" height="8" rx="1" fill="#0a1a0a" stroke="#1a3a1a" stroke-width="1"/>' +
+      '<rect x="146" y="77" width="8" height="24" rx="1" fill="#0a1a0a" stroke="#1a3a1a" stroke-width="1"/>' +
+      // windows (dark = powered off)
+      '<rect x="95" y="80" width="14" height="10" rx="1" fill="#0d0d0d" stroke="#111" stroke-width="1" id="win1"/>' +
+      '<rect x="115" y="80" width="14" height="10" rx="1" fill="#0d0d0d" stroke="#111" stroke-width="1" id="win2"/>' +
+      '<rect x="175" y="80" width="14" height="10" rx="1" fill="#0d0d0d" stroke="#111" stroke-width="1" id="win3"/>' +
+      '<rect x="195" y="80" width="14" height="10" rx="1" fill="#0d0d0d" stroke="#111" stroke-width="1" id="win4"/>' +
+      '<rect x="95" y="100" width="14" height="10" rx="1" fill="#0d0d0d" stroke="#111" stroke-width="1" id="win5"/>' +
+      '<rect x="175" y="100" width="14" height="10" rx="1" fill="#0d0d0d" stroke="#111" stroke-width="1" id="win6"/>' +
+      // ambulance going away
+      '<rect x="30" y="130" width="35" height="18" rx="2" fill="#0a0a0a" stroke="rgba(255,80,30,.5)" stroke-width="1.5"/>' +
+      '<text x="37" y="142" font-size="8" fill="rgba(255,80,30,.7)" font-family="monospace">🚑→</text>' +
+      '<text x="22" y="160" font-size="7" fill="rgba(255,80,30,.6)" font-family="monospace">32km uzak</text>' +
+      // ransomware text on screen
+      '<text x="108" y="133" font-size="6" fill="rgba(255,50,30,.6)" font-family="monospace">ENCRYPTED</text>' +
+      // ripple
+      '<circle cx="150" cy="100" r="15" fill="none" stroke="rgba(255,30,30,.25)" stroke-width="1.5" class="map-ripple"/>' +
+      '<text x="8" y="188" font-size="7" fill="#333" font-family="monospace">▲ Düsseldorf Üniversite Hastanesi • 1 ölü</text>' +
+      '</svg>',
+
+    stuxnet: '<svg class="sim-map-svg" viewBox="0 0 300 195" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="300" height="195" fill="#060808"/>' +
+      // Iran map simplified
+      '<path d="M60,80 Q80,50 130,45 Q180,40 220,70 Q250,95 240,140 Q220,170 180,175 Q140,180 110,160 Q75,140 60,110 Z" stroke="#0a1a0a" stroke-width="1" fill="#080d08"/>' +
+      // Natanz facility
+      '<rect x="138" y="95" width="24" height="18" rx="2" fill="#0a0d0a" stroke="#1a3a1a" stroke-width="1.5" id="natanz"/>' +
+      '<text x="128" y="125" font-size="7" fill="#1a3a1a" font-family="monospace">Natanz</text>' +
+      // centrifuge cascades
+      '<rect x="143" y="99" width="4" height="8" rx="1" fill="#0d1a0d" stroke="#1a4a1a" stroke-width=".5"/>' +
+      '<rect x="149" y="99" width="4" height="8" rx="1" fill="#0d1a0d" stroke="#1a4a1a" stroke-width=".5"/>' +
+      '<rect x="155" y="99" width="4" height="8" rx="1" fill="#0d1a0d" stroke="#1a4a1a" stroke-width=".5"/>' +
+      // global spread dots
+      '<circle cx="50" cy="80" r="3" fill="rgba(255,100,30,.5)"/>' +
+      '<text x="40" y="73" font-size="6" fill="rgba(255,100,30,.5)" font-family="monospace">EU</text>' +
+      '<circle cx="240" cy="90" r="3" fill="rgba(255,100,30,.4)"/>' +
+      '<text x="245" y="87" font-size="6" fill="rgba(255,100,30,.4)" font-family="monospace">US</text>' +
+      '<circle cx="255" cy="130" r="3" fill="rgba(255,100,30,.4)"/>' +
+      '<text x="255" y="143" font-size="6" fill="rgba(255,100,30,.4)" font-family="monospace">India</text>' +
+      '<circle cx="240" cy="55" r="3" fill="rgba(255,100,30,.4)"/>' +
+      '<text x="240" y="48" font-size="6" fill="rgba(255,100,30,.4)" font-family="monospace">CN</text>' +
+      // spreading lines
+      '<line x1="150" y1="100" x2="50" y2="80" stroke="rgba(255,80,30,.15)" stroke-width="1" stroke-dasharray="3,2"/>' +
+      '<line x1="150" y1="100" x2="240" y2="90" stroke="rgba(255,80,30,.15)" stroke-width="1" stroke-dasharray="3,2"/>' +
+      '<line x1="150" y1="100" x2="255" y2="130" stroke="rgba(255,80,30,.1)" stroke-width="1" stroke-dasharray="3,2"/>' +
+      '<line x1="150" y1="100" x2="240" y2="55" stroke="rgba(255,80,30,.1)" stroke-width="1" stroke-dasharray="3,2"/>' +
+      // radiation ripple
+      '<circle cx="150" cy="104" r="14" fill="none" stroke="rgba(100,255,100,.2)" stroke-width="1" class="map-ripple"/>' +
+      '<circle cx="150" cy="104" r="20" fill="none" stroke="rgba(100,255,100,.1)" stroke-width="1" class="map-ripple" style="animation-delay:.5s"/>' +
+      '<text x="8" y="188" font-size="7" fill="#333" font-family="monospace">▲ Natanz, İran → 60+ ülkeye yayıldı</text>' +
+      '</svg>',
+
+    maroochy: '<svg class="sim-map-svg" viewBox="0 0 300 195" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="300" height="195" fill="#040d08"/>' +
+      // ocean
+      '<rect x="0" y="100" width="300" height="95" fill="#040d14"/>' +
+      // coastline
+      '<path d="M0,100 Q40,90 80,100 Q120,110 160,100 Q200,90 240,95 Q270,98 300,100" stroke="#0a1a1a" stroke-width="2" fill="none"/>' +
+      // sewage pipes
+      '<path d="M80,50 Q80,70 90,90 Q95,98 100,105" stroke="#1a1a0a" stroke-width="2" stroke-dasharray="4,2" id="sp1"/>' +
+      '<path d="M160,45 Q165,70 170,90 Q172,98 175,108" stroke="#1a1a0a" stroke-width="2" stroke-dasharray="4,2" id="sp2"/>' +
+      // treatment plant
+      '<rect x="65" y="35" width="30" height="20" rx="2" fill="#0a0d04" stroke="#1a2a0a" stroke-width="1.5"/>' +
+      '<text x="60" y="67" font-size="7" fill="#1a2a0a" font-family="monospace">Tesis</text>' +
+      // beach areas
+      '<rect x="60" y="100" width="40" height="8" rx="1" fill="#0a0d05" stroke="#1a1a0a" stroke-width=".5"/>' +
+      '<rect x="150" y="100" width="50" height="8" rx="1" fill="#0a0d05" stroke="#1a1a0a" stroke-width=".5"/>' +
+      '<text x="65" y="122" font-size="7" fill="rgba(255,80,30,.5)" font-family="monospace">⚠ kapalı</text>' +
+      '<text x="154" y="122" font-size="7" fill="rgba(255,80,30,.5)" font-family="monospace">⚠ kapalı</text>' +
+      // sewage spread in ocean (brown tint)
+      '<ellipse cx="100" cy="135" rx="30" ry="15" fill="rgba(80,60,20,.3)" stroke="rgba(100,80,20,.2)" stroke-width="1"/>' +
+      '<ellipse cx="175" cy="140" rx="35" ry="18" fill="rgba(80,60,20,.25)" stroke="rgba(100,80,20,.2)" stroke-width="1"/>' +
+      // attacker car
+      '<rect x="205" y="45" width="40" height="20" rx="3" fill="#0a0a0a" stroke="rgba(255,200,30,.3)" stroke-width="1"/>' +
+      '<text x="212" y="58" font-size="8" fill="rgba(255,200,30,.5)" font-family="monospace">🚗📻</text>' +
+      '<text x="197" y="75" font-size="7" fill="rgba(255,200,30,.4)" font-family="monospace">Boden</text>' +
+      '<circle cx="100" cy="135" r="12" fill="none" stroke="rgba(80,60,20,.4)" stroke-width="1" class="map-ripple"/>' +
+      '<text x="8" y="188" font-size="7" fill="#333" font-family="monospace">▲ Sunshine Coast, QLD • 800.000L atık su • 12 plaj</text>' +
+      '</svg>'
+  };
+  return svgs[type] || svgs['oldsmar'];
+}
+
+function renderSimulation(wrap) {
+  var c = state.currentCase;
+  var s = c.simulation;
+  if(!s) { wrap.innerHTML = '<div class="panel"><p style="color:var(--text3);padding:2rem;text-align:center">Bu vaka için simülasyon hazırlanmadı.</p></div>'; return; }
+
+  // Stop any previous sim
+  if(simState.interval) { clearInterval(simState.interval); simState.interval = null; }
+  simState.running = false; simState.tick = 0; simState.eventsShown = 0;
+
+  wrap.innerHTML =
+    '<div class="panel"><div class="ph"><span class="pi">🌍</span><span class="pt">Felaket Etkisi Simülasyonu</span><span class="pbadge crit">GERÇEK ZAMANLI</span></div>' +
+    '<div class="ibox"><div class="ibox-lbl">NEDEN BU ADIM?</div>Kimliği kırdın → açıkları haritaladın → etik sorumluyu belirledin. Şimdi son soru: <em>bu kararların bedeli neydi?</em> Sayaçlar ve olay günlüğü gerçek vaka verilerine dayanmaktadır. Simülasyonu başlat, izle, rapor aşamasına geç.</div>' +
+    '<div class="sim-wrap">' +
+    // header
+    '<div class="sim-header">' +
+      '<div class="sim-header-top"><div class="sim-sdot"></div><div class="sim-title">'+s.title+'</div></div>' +
+      '<div class="sim-subtitle">'+s.mapLabel+'</div>' +
+      '<div class="sim-timer-row"><div><div class="sim-tlbl">'+s.timerLabel+'</div><div class="sim-timer" id="sim-timer">00:00</div></div>' +
+      '<button class="sim-start-btn" id="sim-btn" onclick="toggleSim()">▶ SİMÜLASYONU BAŞLAT</button></div>' +
+    '</div>' +
+    // counters
+    '<div class="sim-counters">'+
+      s.counters.map(function(ct){
+        return '<div class="sim-counter" id="sc-wrap-'+ct.id+'"><div class="sc-val c-'+ct.color+'" id="sc-'+ct.id+'">0</div>' +
+               '<div class="sc-unit">'+ct.unit+'</div><div class="sc-lbl">'+ct.label+'</div></div>';
+      }).join('') +
+    '</div>' +
+    // map + feed
+    '<div class="sim-body">' +
+      '<div class="sim-map-wrap"><div class="sim-map-lbl">📍 '+s.mapLabel+'</div>'+buildMapSVG(s.mapSvg, s.mapLabel)+'</div>' +
+      '<div class="sim-feed-wrap"><div class="sim-feed-lbl"><span>⚠ OLAY GÜNLÜĞÜ</span><span class="sim-feed-cnt" id="sim-feed-cnt">0 olay</span></div>' +
+        '<div class="sim-feed" id="sim-feed"><div style="padding:.5rem;color:var(--text3);font-size:11px;font-family:var(--mono)">// Simülasyonu başlatmak için yukarıdaki butona bas...</div></div>' +
+      '</div>' +
+    '</div>' +
+    // prevented banner
+    '<div class="sim-prevented"><div class="sim-prev-ic">⚠</div><div><div class="sim-prev-lbl">EĞİTİM NOTU</div><div class="sim-prev-txt">'+s.prevented+'</div></div></div>' +
+    // human story
+    '<div class="sim-story"><div class="sim-story-lbl">// İNSAN BOYUTU</div><div class="sim-story-txt">'+s.humanStory+'</div>' +
+      '<div class="sim-facts">' +
+        '<div class="sim-fact"><div class="sim-fact-lbl">EKONOMİK ETKİ</div><div class="sim-fact-val">'+s.economicDamage+'</div></div>' +
+        '<div class="sim-fact"><div class="sim-fact-lbl">ETKİLENEN ALAN</div><div class="sim-fact-val">'+s.affectedArea+'</div></div>' +
+      '</div>' +
+    '</div>' +
+    '</div>' +
+    '<div style="text-align:center;margin-top:1rem;display:flex;gap:.75rem;justify-content:center;align-items:center">' +
+    '<button class="btn btn-p" onclick="unlockNext()" id="sim-next" disabled style="padding:.65rem 1.5rem">Denetim Raporuna Geç →</button>' +
+    '<span style="font-family:var(--mono);font-size:10px;color:var(--text3);cursor:pointer" onclick="skipSimAndReport()" id="sim-skip">veya atla →</span>' +
+    '</div>' +
+    '</div>';
+}
+
+function skipSimAndReport() {
+  if(simState.interval) { clearInterval(simState.interval); simState.interval = null; }
+  simState.running = false;
+  state.scores.simulation = 60;
+  unlockNext();
+}
+
+function toggleSim() {
+  var c = state.currentCase;
+  var s = c.simulation;
+  if(simState.running) {
+    clearInterval(simState.interval); simState.interval = null;
+    simState.running = false;
+    document.getElementById('sim-btn').textContent = '▶ DEVAM ET';
+    document.getElementById('sim-btn').classList.remove('running');
+    return;
+  }
+  simState.running = true;
+  document.getElementById('sim-btn').textContent = '⏸ DURDUR';
+  document.getElementById('sim-btn').classList.add('running');
+
+  simState.interval = setInterval(function(){
+    simState.tick++;
+    var elapsed = simState.tick; // each tick = 120ms real time
+
+    // Update timer display — 1 tick = 3 sim minutes
+    var simMin = Math.floor(elapsed * 3);
+    var h = Math.floor(simMin/60), m = simMin%60;
+    var el = document.getElementById('sim-timer');
+    if(el) el.textContent = (h>0 ? h+'s ':'')+String(m).padStart(2,'0')+'dk';
+
+    // Update counters — multiply speed by 2.5 for faster fill
+    s.counters.forEach(function(ct){
+      var val = Math.min(ct.end, Math.floor(ct.speed * elapsed * 2.5));
+      var el = document.getElementById('sc-'+ct.id);
+      if(el) el.textContent = val >= 10000 ? (val/1000).toFixed(0)+'K' : val.toLocaleString('tr');
+      var wrap = document.getElementById('sc-wrap-'+ct.id);
+      if(wrap) {
+        wrap.classList.remove('pls-warn','pls-danger');
+        if(val > ct.end * 0.35) wrap.classList.add('pls-warn');
+        if(val > ct.end * 0.65) wrap.classList.add('pls-danger');
+      }
+    });
+
+    // Fire phase events — spread evenly over ~60 ticks
+    var totalTicks = 60;
+    s.phases.forEach(function(ph, i){
+      var phTick = Math.ceil((i+1) * totalTicks / s.phases.length);
+      if(elapsed === phTick && simState.eventsShown <= i) {
+        simState.eventsShown = i+1;
+        var feed = document.getElementById('sim-feed');
+        if(feed) {
+          // clear placeholder on first event
+          if(simState.eventsShown === 1) feed.innerHTML = '';
+          var entry = document.createElement('div');
+          entry.className = 'sf-entry';
+          var mins = ph.t; var timeStr = mins >= 60 ? Math.floor(mins/60)+'s '+(mins%60)+'dk' : mins+'dk';
+          entry.innerHTML = '<div class="sf-time">+'+timeStr+'</div><div class="sf-dot s-'+ph.severity+'"></div><div class="sf-text s-'+ph.severity+'">'+ph.event+'</div>';
+          feed.appendChild(entry);
+          feed.scrollTop = feed.scrollHeight;
+          var cnt = document.getElementById('sim-feed-cnt');
+          if(cnt) cnt.textContent = simState.eventsShown + ' olay';
+        }
+      }
+    });
+
+    // Done when all events fired and counters full
+    var allDone = s.counters.every(function(ct){ return Math.floor(ct.speed*elapsed*2.5) >= ct.end; });
+    var allEvents = simState.eventsShown >= s.phases.length;
+    if(elapsed > totalTicks && allEvents) {
+      // ensure counters show final values
+      s.counters.forEach(function(ct){
+        var el = document.getElementById('sc-'+ct.id);
+        if(el) el.textContent = ct.end >= 10000 ? (ct.end/1000).toFixed(0)+'K' : ct.end.toLocaleString('tr');
+        var wrap = document.getElementById('sc-wrap-'+ct.id);
+        if(wrap) wrap.classList.add('pls-danger');
+      });
+      clearInterval(simState.interval); simState.interval = null;
+      simState.running = false;
+      var btn = document.getElementById('sim-btn');
+      if(btn) { btn.textContent = '✓ SİMÜLASYON TAMAMLANDI'; btn.classList.remove('running'); btn.disabled = true; }
+      var nxt = document.getElementById('sim-next');
+      if(nxt) { nxt.disabled = false; nxt.style.opacity = '1'; }
+      state.scores.simulation = 100;
+    }
+  }, 120);
+}
+
+// ── REPORT MODULE ──
+function renderReport(wrap) {
+  var c = state.currentCase;
+  var totalScore = Math.round(Object.values(state.scores).reduce(function(a,b){return a+b;},0)/Object.keys(state.scores).length);
+  var vulnsHtml = c.vulns.map(function(v){
+    return '<div class="vi"><div class="vsev '+v.sc+'">'+v.sev+'</div><div>'+
+      '<div class="vi-nm">'+v.nm+'</div>'+
+      '<div class="vi-desc">'+v.desc+'</div>'+
+      '<div class="vi-who">'+v.who+'</div>'+
+      '</div></div>';
+  }).join('');
+  var scoresHtml = Object.entries(state.scores).filter(function(e){return e[1]>0;}).map(function(e){
+    return '<div class="sc-bar-row">'+
+      '<div class="sc-bar-lbl">'+(TAB_LABELS[e[0]]||e[0])+'</div>'+
+      '<div class="sc-bar-track"><div class="sc-bar-fill" style="width:'+e[1]+'%"></div></div>'+
+      '<div class="sc-bar-val">'+e[1]+'</div>'+
+      '</div>';
+  }).join('');
+  wrap.innerHTML =
+    '<div class="rep-hdr"><div><div class="rh-t">Güvenlik Denetim Raporu</div><div class="rh-s">'+c.title+' — '+new Date().toLocaleDateString('tr-TR')+'</div></div>'+
+    '<div><div class="rs-num">'+totalScore+'</div><div class="rs-lbl">Risk Skoru / 100</div></div></div>'+
+    '<div class="ibox" style="margin-bottom:1rem"><div class="ibox-lbl">BU RAPOR NE ANLATIR?</div>Kimlik zafiyetinden ağ açıklarına, etik karardan felaketin boyutuna kadar tüm adımların sentezi. Bu raporu sınıfta göster: "Her satır birinin kararının sonucu."</div>'+
+    '<div class="panel"><div class="ph"><span class="pi">⚠️</span><span class="pt">Tespit Edilen Açıklar</span></div><div class="vuln-list">'+vulnsHtml+'</div></div>'+
+    '<div class="panel"><div class="ph"><span class="pi">⚖️</span><span class="pt">Etik Değerlendirme</span></div>'+
+    '<div class="eth-summary"><div class="es-title">Deontolojik Çerçeve</div><div class="es-row"><div class="es-ic">⚖️</div><div class="es-tx">Kant: <strong>"İnsan yaşamı koşulsuz korunmalıdır."</strong> Bütçe, zaman baskısı veya teknik kolaylık bu ödevi ortadan kaldırmaz.</div></div></div>'+
+    '<div class="eth-summary"><div class="es-title">Sorumluluk Zinciri</div><div class="es-row"><div class="es-ic">🔗</div><div class="es-tx"><strong>"Ben sadece kodumu yazdım"</strong> veya <strong>"yönetici onayladı"</strong> gerekçeleri mesleki etik açısından yeterli savunma değildir. Her bağlantı halkası sorumludur.</div></div></div>'+
+    '</div>'+
+    '<div class="score-card"><div class="sc-title">// MODÜL BAZLI PERFORMANS</div><div class="sc-bars">'+scoresHtml+'</div></div>'+
+    '<div class="verdict"><div class="vd-lbl">// SONUÇ DEĞERLENDİRMESİ</div><div class="vd-txt">'+c.verdict+'</div></div>'+
+    '<div class="btn-row">'+
+    '<button class="btn" onclick="goHome()">← Diğer Vakalara Dön</button>'+
+    '<button class="btn btn-p" onclick="window.print()">Raporu Kaydet 📋</button>'+
+    '</div>';
+  setTimeout(function(){
+    document.querySelectorAll('.vi').forEach(function(el,i){ setTimeout(function(){ el.classList.add('vis'); }, i*80); });
+    document.querySelectorAll('.sc-bar-fill').forEach(function(el){ el.style.width = el.style.width; });
+  }, 150);
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+document.addEventListener('keydown', function(e){
+  if(e.key==='Enter'){
+    var u=document.getElementById('l1u'); if(u && document.activeElement===u){ tryLogin(); }
+    var p=document.getElementById('l1p'); if(p && document.activeElement===p){ tryLogin(); }
+  }
+});
+
+renderDashboard();
+</script>
+</body>
+</html>
